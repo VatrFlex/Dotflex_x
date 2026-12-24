@@ -29,7 +29,6 @@ use windows::core::w;
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, GetGUIThreadInfo, GetWindowThreadProcessId, PostMessageW, SetForegroundWindow, GUITHREADINFO, WM_INPUTLANGCHANGEREQUEST,
 };
-use windows::core::w;
 
 use once_cell::sync::Lazy;
 use parking_lot::Mutex;
