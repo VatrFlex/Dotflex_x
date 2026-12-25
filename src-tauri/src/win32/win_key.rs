@@ -541,6 +541,11 @@ fn claim_foreground(dock: HWND) -> bool {
     false
 }
 
+/// Windows' own shortcut for live captions: Win+Ctrl+L.
+pub fn toggle_live_captions() {
+    send(&[(0x5B, 0, false, true), (VK_CONTROL, 0, false, false), (0x4C, 0, false, false), (0x4C, 0, true, false), (VK_CONTROL, 0, true, false), (0x5B, 0, true, true)]);
+}
+
 /// The menu was dismissed (Win again or Esc): hand the keyboard back to the fullscreen app it covered. Not after
 /// a click elsewhere or an app launch, where something else already has, or is about to take, the foreground.
 pub fn return_to_app() {

@@ -249,6 +249,7 @@ pub fn run() {
             commands::winkey_ack,
             commands::winkey_return,
             commands::list_start_pins,
+            commands::live_captions,
             commands::pin_start,
             commands::unpin_start,
             commands::internet_stats,

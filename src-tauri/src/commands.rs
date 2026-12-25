@@ -711,6 +711,11 @@ pub async fn set_radio(kind: String, on: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn live_captions() {
+    crate::win32::win_key::toggle_live_captions();
+}
+
+#[tauri::command]
 pub async fn set_hotspot(on: bool) -> Result<(), String> {
     blocking(move || telemetry::set_hotspot(on)).await
 }

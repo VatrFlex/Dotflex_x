@@ -5,7 +5,8 @@
 // in-menu confirmation). Closes on an outside click or Escape.
 
 import {
-  Volume2, Monitor, SunMoon, BatteryCharging, LayoutGrid, Download, FileText, Image as ImageIcon, FolderOpen, Trash2,
+  Plane, Accessibility, Captions,
+  SunMoon, BatteryCharging, Image as ImageIcon, 
   ArrowLeft,
   Bluetooth,
   ChevronRight,
@@ -111,19 +112,13 @@ export function BrandGlyph() {
   );
 }
 
-/** Extra Start menu buttons. `target` goes to `open_target`; none opens Dotflex's settings. */
-const EXTRA_TILES: { id: string; ru: string; en: string; icon: LucideIcon; target?: string }[] = [
-  { id: "sound", ru: "Звук", en: "Sound", icon: Volume2, target: "ms-settings:sound" },
-  { id: "display", ru: "Экран", en: "Display", icon: Monitor, target: "ms-settings:display" },
-  { id: "nightlight", ru: "Ночной свет", en: "Night light", icon: SunMoon, target: "ms-settings:nightlight" },
-  { id: "power", ru: "Питание", en: "Power", icon: BatteryCharging, target: "ms-settings:powersleep" },
-  { id: "apps", ru: "Приложения", en: "Apps", icon: LayoutGrid, target: "ms-settings:appsfeatures" },
-  { id: "downloads", ru: "Загрузки", en: "Downloads", icon: Download, target: "downloads" },
-  { id: "documents", ru: "Документы", en: "Documents", icon: FileText, target: "documents" },
-  { id: "pictures", ru: "Изображения", en: "Pictures", icon: ImageIcon, target: "pictures" },
-  { id: "explorer", ru: "Проводник", en: "Explorer", icon: FolderOpen, target: "explorer" },
-  { id: "recycle", ru: "Корзина", en: "Recycle Bin", icon: Trash2, target: "recycle-bin" },
-  { id: "dotflex", ru: "Настройки Dotflex", en: "Dotflex settings", icon: SlidersHorizontal },
+/** Buttons modelled on Windows quick settings. */
+const EXTRA_TILES: { id: string; ru: string; en: string; icon: LucideIcon }[] = [
+  { id: "airplane", ru: "Режим «в самолёте»", en: "Airplane mode", icon: Plane },
+  { id: "accessibility", ru: "Специальные возможности", en: "Accessibility", icon: Accessibility },
+  { id: "power", ru: "Питание", en: "Power", icon: BatteryCharging },
+  { id: "captions", ru: "Автоматические субтитры", en: "Live captions", icon: Captions },
+  { id: "nightlight", ru: "Ночной свет", en: "Night light", icon: SunMoon },
 ];
 const ALL_TILES = [
   { id: "network", ru: "Интернет", en: "Network" },
@@ -628,7 +623,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
   const fresh = resultsFor === query.trim();
   const compact = availableHeight < 380;
   const searchOnly = Boolean(query.trim()) && (compact || menuWidth < 440);
-  const showPins = !compact || hits !== null;
+  const showPins = true;
   const cellProps = (path: string, name: string) => ({
     onClick: (e: React.MouseEvent) => launch(path, e.ctrlKey && e.shiftKey),
     onContextMenu: (e: React.MouseEvent) => {
@@ -694,7 +689,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
     <div role="dialog" aria-label={t("sysmenu.title")} data-testid="system-menu" className="lb-start-content relative flex flex-col" style={{ "--start-height": `${availableHeight}px` } as CSSProperties} data-compact={compact ? "" : undefined} data-search-only={searchOnly ? "" : undefined}>
       {searchBar}
       <div className="lb-start-main"><div className="lb-start-controls">
-      {showPins && <><div className="flex items-baseline px-2 pb-1 pt-4">
+      {showPins && <><div className="lb-start-pins-title flex items-baseline px-2 pb-1 pt-4" data-hits={hits ? "" : undefined}>
         <span className="flex-1 text-[13px] font-semibold">{hits ? t("sysmenu.results") : t("sysmenu.pinned")}</span>
       </div>
       <div ref={appListRef} className="lb-start-pins grid content-start gap-1" role="list">
@@ -755,8 +750,18 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
           const tile = EXTRA_TILES.find((x) => x.id === id);
           if (!tile) return null;
           const label = lang === "ru" ? tile.ru : tile.en;
-          return <OptionRow key={id} testId={`sysmenu-${id}`} icon={tile.icon} label={label} title={label}
-            onClick={() => (tile.target ? settingsPage(tile.target) : (onClose(), void ipc.openWindow("settings").catch(() => undefined)))} />;
+          const airplane = id === "airplane";
+          const flying = bluetooth === false && wifi !== true;
+          const page: Record<string, string> = { accessibility: "ms-settings:easeofaccess", power: "ms-settings:powersleep", nightlight: "ms-settings:nightlight" };
+          return <OptionRow key={id} testId={`sysmenu-${id}`} icon={tile.icon} label={label} title={label} checked={airplane ? flying : undefined}
+            onClick={() => {
+              if (airplane) {
+                // Same as Windows: every radio off, and back on the second press.
+                if (wifi !== null && wifi === !flying) void toggle("wifi");
+                if (bluetooth !== null && bluetooth === !flying) void toggle("bluetooth");
+              } else if (id === "captions") void ipc.liveCaptions().catch(() => undefined);
+              else settingsPage(page[id]!);
+            }} />;
         })}
       </div>
       <button type="button" className="lb-focus mt-1.5 self-center rounded-full border-none bg-transparent px-3 py-1 text-[11px] lb-muted" aria-expanded={editTiles} onClick={() => setEditTiles((v) => !v)}>

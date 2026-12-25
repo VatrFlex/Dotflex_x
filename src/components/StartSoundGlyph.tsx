@@ -1,9 +1,21 @@
 import { useEffect, useRef, useState } from "react";
+import { subscribePulse } from "../lib/pulse";
 
 /** The Start mark: a still X_X; pressing the button shows ^_^ and « NYA <3 » for a moment. */
 export function StartSoundGlyph() {
   const root = useRef<SVGSVGElement>(null);
   const [happy, setHappy] = useState(false);
+  const [singing, setSinging] = useState(false);
+  useEffect(() => {
+    let quiet = 0;
+    const off = subscribePulse(({ peak }) => {
+      if (peak < 0.02) return;
+      setSinging(true);
+      window.clearTimeout(quiet);
+      quiet = window.setTimeout(() => setSinging(false), 700);
+    });
+    return () => { window.clearTimeout(quiet); off(); };
+  }, []);
   useEffect(() => {
     const button = root.current?.closest("button");
     if (!button) return;
@@ -31,7 +43,11 @@ export function StartSoundGlyph() {
       ) : (
         <path d="M5 19H11L17 27L23 19H29L20 31L29 43H23L17 35L11 43H5L14 31ZM32 19H38L44 27L50 19H56L47 31L56 43H50L44 35L38 43H32L41 31Z" fill="currentColor" />
       )}
-      <rect x="25" y="46" width="12" height="2.6" rx="1.1" fill="currentColor" />
+      {singing && !happy ? (
+        [24, 29, 34].map((x, i) => <rect key={x} className="dfx-sing" x={x} y="45" width="3.4" height="4" rx="1" fill="currentColor" style={{ animationDelay: `${i * 0.18}s` }} />)
+      ) : (
+        <rect x="25" y="46" width="12" height="2.6" rx="1.1" fill="currentColor" />
+      )}
     </svg>
   );
 }

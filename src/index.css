@@ -2318,3 +2318,16 @@ html[data-eco="true"] .lb-frame-preset {
 .dfx-chip { position: absolute; top: 8px; inset-inline-start: 8px; display: flex; padding: 3px 9px 3px 4px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; background: rgb(0 0 0 / .6); }
 .dfx-chip:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .dfx-player-cover { transition: none; } }
+
+/* Start mark: the mouth dances while sound plays. */
+.dfx-sing { transform-box: fill-box; transform-origin: center; animation: dfx-sing .55s ease-in-out infinite alternate; }
+@keyframes dfx-sing { to { transform: scaleY(3); } }
+@media (prefers-reduced-motion: reduce) { .dfx-sing { animation: none; } }
+/* Start menu: buttons on top, pins below; the column scrolls instead of breaking a small window. */
+.lb-start-main .lb-start-controls { display: flex; flex-direction: column; max-height: max(90px, calc(var(--start-height) - 116px)); overflow-y: auto; scrollbar-width: none; }
+.lb-start-controls > * { flex-shrink: 0; }
+.lb-start-controls > .lb-start-pins-title { order: 1; }
+.lb-start-controls > .lb-start-pins { order: 2; }
+.lb-start-content[data-compact] .lb-start-pins-title:not([data-hits]) { display: none; }
+.lb-start-content[data-compact]:not([data-search-only]) .lb-start-pins:has(> button) { display: flex; overflow-x: auto; overflow-y: hidden; margin-top: 6px; }
+.lb-start-content[data-compact]:not([data-search-only]) .lb-start-pins > button { flex: 0 0 62px; }
