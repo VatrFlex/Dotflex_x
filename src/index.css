@@ -2323,11 +2323,18 @@ html[data-eco="true"] .lb-frame-preset {
 .dfx-sing { transform-box: fill-box; transform-origin: center; animation: dfx-sing .55s ease-in-out infinite alternate; }
 @keyframes dfx-sing { to { transform: scaleY(3); } }
 @media (prefers-reduced-motion: reduce) { .dfx-sing { animation: none; } }
-/* Start menu: buttons on top, pins below; the column scrolls instead of breaking a small window. */
-.lb-start-main .lb-start-controls { display: flex; flex-direction: column; max-height: max(90px, calc(var(--start-height) - 116px)); overflow-y: auto; scrollbar-width: none; }
+/* Start menu: buttons on top, pins below. No scrolling: the card stretches instead. */
+.lb-start-main .lb-start-controls { display: flex; flex-direction: column; }
 .lb-start-controls > * { flex-shrink: 0; }
 .lb-start-controls > .lb-start-pins-title { order: 1; }
 .lb-start-controls > .lb-start-pins { order: 2; }
-.lb-start-content[data-compact] .lb-start-pins-title:not([data-hits]) { display: none; }
-.lb-start-content[data-compact]:not([data-search-only]) .lb-start-pins:has(> button) { display: flex; overflow-x: auto; overflow-y: hidden; margin-top: 6px; }
-.lb-start-content[data-compact]:not([data-search-only]) .lb-start-pins > button { flex: 0 0 62px; }
+.lb-start-pins-title:not([data-hits]) + .lb-start-pins { max-height: none; overflow: visible; }
+.dfx-mini { display: flex; flex-wrap: wrap; gap: 4px; }
+.dfx-mini > button { zoom: .72; width: 46px; padding: 6px; border-radius: 12px; background: rgb(255 255 255 / .1); transition: translate .2s cubic-bezier(.3, 1.6, .5, 1); }
+.dfx-mini > button:hover { translate: 0 -3px; }
+.dfx-mini > button > span:last-child { display: none; }
+.dfx-pill { border: none; border-radius: 999px; padding: 4px 10px; font-size: 11px; color: var(--lb-text); background: color-mix(in srgb, var(--lb-text) 9%, transparent); animation: dfx-jelly .4s backwards; transition: background .15s; }
+.dfx-pill[aria-pressed="true"] { background: color-mix(in srgb, var(--lb-accent) 45%, transparent); }
+.dfx-pill-done { font-weight: 700; box-shadow: inset 0 0 0 1px var(--lb-accent); }
+@keyframes dfx-jelly { 0% { opacity: 0; scale: .5; } 60% { opacity: 1; scale: 1.1 .92; } 80% { scale: .96 1.04; } }
+@media (prefers-reduced-motion: reduce) { .dfx-pill { animation: none; } }

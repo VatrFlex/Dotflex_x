@@ -499,7 +499,24 @@ export function BluetoothView({ radioOn, onBack, openPage, radio }: { radioOn: b
   );
 }
 
-function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: { onClose: () => void; onChoosePhoto: () => void; availableHeight: number; menuWidth: number }) {
+function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth, onNeed }: { onClose: () => void; onChoosePhoto: () => void; availableHeight: number; menuWidth: number; onNeed: (height: number) => void }) {
+  // The height the content wants, so the card can stretch instead of scrolling.
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const measure = () => {
+      let total = 16;
+      for (const child of body.children) {
+        if (child instanceof HTMLElement && !["absolute", "fixed"].includes(getComputedStyle(child).position)) total += child.offsetHeight;
+      }
+      onNeed(total);
+    };
+    const observer = new ResizeObserver(measure);
+    for (const child of body.children) observer.observe(child);
+    measure();
+    return () => observer.disconnect();
+  });
   const { t, lang } = useI18n();
   const settings = useSettings();
   const { state, toggle, busy, last } = useRadios();
@@ -519,6 +536,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
   const [tiles, setTiles] = useState<string[]>(loadTiles);
   const [editTiles, setEditTiles] = useState(false);
   const toggleTile = (id: string) => setTiles((old) => {
+    if (old.length === 1 && old[0] === id) return old; // the last one stays, so there is something to right-click
     const next = old.includes(id) ? old.filter((x) => x !== id) : [...old, id];
     try { localStorage.setItem(TILES_KEY, JSON.stringify(next)); } catch { /* storage unavailable: kept until restart */ }
     return next;
@@ -623,7 +641,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
   const fresh = resultsFor === query.trim();
   const compact = availableHeight < 380;
   const searchOnly = Boolean(query.trim()) && (compact || menuWidth < 440);
-  const showPins = true;
+  const showPins = !compact || hits !== null;
   const cellProps = (path: string, name: string) => ({
     onClick: (e: React.MouseEvent) => launch(path, e.ctrlKey && e.shiftKey),
     onContextMenu: (e: React.MouseEvent) => {
@@ -686,7 +704,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
   );
 
   return (
-    <div role="dialog" aria-label={t("sysmenu.title")} data-testid="system-menu" className="lb-start-content relative flex flex-col" style={{ "--start-height": `${availableHeight}px` } as CSSProperties} data-compact={compact ? "" : undefined} data-search-only={searchOnly ? "" : undefined}>
+    <div ref={bodyRef} role="dialog" aria-label={t("sysmenu.title")} data-testid="system-menu" className="lb-start-content relative flex flex-col" style={{ "--start-height": `${availableHeight}px` } as CSSProperties} data-compact={compact ? "" : undefined} data-search-only={searchOnly ? "" : undefined}>
       {searchBar}
       <div className="lb-start-main"><div className="lb-start-controls">
       {showPins && <><div className="lb-start-pins-title flex items-baseline px-2 pb-1 pt-4" data-hits={hits ? "" : undefined}>
@@ -727,7 +745,8 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
       )}
 
       {/* The buttons the person picked (Start menu -> "Change buttons"). */}
-      <div className="lb-start-options mt-2 grid gap-1.5" role="group" aria-label={t("sysmenu.appearance")}>
+      <div className="lb-start-options mt-2 grid gap-1.5" role="group" aria-label={t("sysmenu.appearance")} title={lang === "ru" ? "Правый клик: изменить кнопки" : "Right-click to change buttons"}
+        onContextMenu={(e) => { e.preventDefault(); setEditTiles((v) => !v); }}>
         {tiles.map((id) => {
           if (id === "network") return <Fragment key={id}>{ethernet ? (
           <OptionRow testId="sysmenu-ethernet" icon={EthernetPort} label={t("sysmenu.ethernet")} title={`${t("sysmenu.ethernet")} · ${t("sysmenu.connected")}`} onClick={() => settingsPage("ms-settings:network-ethernet")} onMore={wifi === null ? undefined : () => setView("wifi")} moreLabel={t("net.networks")} />
@@ -764,17 +783,19 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
             }} />;
         })}
       </div>
-      <button type="button" className="lb-focus mt-1.5 self-center rounded-full border-none bg-transparent px-3 py-1 text-[11px] lb-muted" aria-expanded={editTiles} onClick={() => setEditTiles((v) => !v)}>
-        {editTiles ? (lang === "ru" ? "Готово" : "Done") : lang === "ru" ? "Изменить кнопки" : "Change buttons"}
-      </button>
       {editTiles && (
-        <div className="flex flex-wrap justify-center gap-1">
-          {ALL_TILES.map((x) => {
+        <div className="dfx-edit mt-2 flex flex-wrap justify-center gap-1" onContextMenu={(e) => { e.preventDefault(); setEditTiles(false); }}>
+          {ALL_TILES.map((x, n) => {
             const on = tiles.includes(x.id);
-            return <button key={x.id} type="button" aria-pressed={on} className="lb-focus rounded-full border-none px-2.5 py-1 text-[11px]"
-              style={{ background: on ? "color-mix(in srgb, var(--lb-accent) 45%, transparent)" : "rgb(255 255 255 / .08)", color: "var(--lb-text)" }}
+            return <button key={x.id} type="button" aria-pressed={on} className="dfx-pill lb-focus" style={{ animationDelay: `${n * 25}ms` }}
               onClick={() => toggleTile(x.id)}>{on ? "✓ " : "+ "}{lang === "ru" ? x.ru : x.en}</button>;
           })}
+          <button type="button" className="dfx-pill dfx-pill-done lb-focus" style={{ animationDelay: `${ALL_TILES.length * 25}ms` }} onClick={() => setEditTiles(false)}>{lang === "ru" ? "Готово ^_^" : "Done ^_^"}</button>
+        </div>
+      )}
+      {compact && !hits && pinned.length > 0 && (
+        <div className="dfx-mini mt-1.5" role="list">
+          {pinned.map((app) => <AppCell key={app.path} testId="sysmenu-pin" name={app.name} iconKey={app.iconKey} {...cellProps(app.path, app.name)} />)}
         </div>
       )}
 
@@ -947,6 +968,16 @@ export function WindowsButton() {
   const dimensions = startMenuDimensions(viewportWidth, settings?.startSystemItems ?? false, sideDock, menuSize?.width ?? settings?.startMenuWidth);
   const maxStartWidth = startMenuDimensions(viewportWidth, settings?.startSystemItems ?? false, sideDock, 900).startWidth;
   const menuHeight = menuSize?.height ?? settings?.startMenuHeight ?? 0;
+  const [need, setNeed] = useState(0);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const stretched = menuHeight > 0 && need > menuHeight + 4;
+  const wasStretched = useRef(false);
+  useEffect(() => {
+    if (wasStretched.current === stretched) return;
+    wasStretched.current = stretched;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cardRef.current?.animate([{ scale: "1 1" }, { scale: "1.035 .965" }, { scale: ".98 1.02" }, { scale: "1.008 .994" }, { scale: "1 1" }], { duration: 520, easing: "ease-out" });
+  }, [stretched]);
   const availableHeight = Math.min(menuHeight || Infinity, Math.max(240, viewportHeight - 80));
   const saveMenuSize = (size: { width: number; height: number }) => {
     setMenuSize(size);
@@ -1081,12 +1112,14 @@ export function WindowsButton() {
         testId="system-menu-popover">
         <div className={dimensions.beside ? "lb-start-menu-group" : undefined}>
         {dimensions.beside && <StartSystemPanels width={dimensions.panelWidth} items={systemItems} onSelect={() => setOpen(false)} />}
-        <div data-start-menu-card className="relative" style={{ ...SURFACE, width: dimensions.startWidth, flex: "0 0 auto",
-          height: menuHeight > 0 ? Math.min(menuHeight, Math.max(240, window.innerHeight - 80)) : undefined,
+        <div ref={cardRef} data-start-menu-card className="relative" style={{ ...SURFACE, width: dimensions.startWidth, flex: "0 0 auto",
+          height: menuHeight > 0 ? Math.min(Math.max(menuHeight, need), Math.max(240, window.innerHeight - 80)) : undefined,
+          // Springy while the content changes; instant while the person drags an edge.
+          transition: menuSize ? "none" : "height .5s cubic-bezier(.34, 1.56, .64, 1)",
           maxHeight: "calc(100vh - 80px)" }}>
           {glass ? <MenuGlass /> : <AudioSpectrumSurface maxHeight={96} />}
           <div className="lb-start-layout relative flex flex-col" style={{ height: menuHeight > 0 ? "100%" : undefined }}>
-          <SystemMenuBody availableHeight={availableHeight} menuWidth={dimensions.startWidth} onClose={() => setOpen(false)} onChoosePhoto={() => photoInput.current?.click()} />
+          <SystemMenuBody onNeed={setNeed} availableHeight={availableHeight} menuWidth={dimensions.startWidth} onClose={() => setOpen(false)} onChoosePhoto={() => photoInput.current?.click()} />
           {settings?.startSystemItems && !dimensions.beside && (
             <div className="mt-3 grid max-h-[min(180px,30vh)] grid-cols-2 gap-1 overflow-y-auto">
               {systemItems.map((item) => <button key={item.id} className="lb-row lb-focus rounded-lg border-none bg-transparent px-2 py-1.5 text-start text-[12px]"
