@@ -931,6 +931,43 @@ fn target_by_id(id: &str) -> Result<Target, String> {
 
 /// Open / Settings / Quit for a tray app. dotflex's own entry is refused (the dock opens its
 /// Settings modal or runs the restore-and-quit path itself).
+fn visible_windows(pids: &HashSet<u32>) -> HashSet<isize> {
+    struct Ctx<'a> {
+        pids: &'a HashSet<u32>,
+        found: HashSet<isize>,
+    }
+    unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = unsafe { &mut *(lparam.0 as *mut Ctx) };
+        if ctx.pids.contains(&apps_enum::window_pid(hwnd)) && unsafe { IsWindowVisible(hwnd).as_bool() } {
+            ctx.found.insert(hwnd.0 as isize);
+        }
+        BOOL(1)
+    }
+    let mut ctx = Ctx { pids, found: HashSet::new() };
+    unsafe {
+        let _ = EnumWindows(Some(cb), LPARAM(&mut ctx as *mut Ctx as isize));
+    }
+    ctx.found
+}
+
+/// The dock and its cards are always on top, so an app's tray menu could open underneath. For a moment after
+/// the click, put the app's new menu (a popup without a title bar) above them.
+fn raise_new_popups(pids: HashSet<u32>, before: HashSet<isize>) {
+    use windows::Win32::UI::WindowsAndMessaging::{HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, WS_CAPTION, WS_POPUP};
+    let _ = std::thread::Builder::new().name("dotflex-tray-menu".into()).spawn(move || {
+        for _ in 0..30 {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            for raw in visible_windows(&pids).difference(&before) {
+                let hwnd = HWND(*raw as *mut core::ffi::c_void);
+                let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
+                if style & WS_POPUP.0 != 0 && style & WS_CAPTION.0 != WS_CAPTION.0 {
+                    let _ = unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+                }
+            }
+        }
+    });
+}
+
 pub fn act(id: &str, action: Action) -> Result<Outcome, String> {
     let target = target_by_id(id)?;
     if target.exe.to_ascii_lowercase() == own_exe() || target.pids.contains(&std::process::id()) {
@@ -946,7 +983,13 @@ pub fn act(id: &str, action: Action) -> Result<Outcome, String> {
                 Action::DoubleClick => Click::Double,
                 _ => Click::Right,
             };
-            if tray_host::click(&exe, click) { Ok(Outcome::Invoked) } else { Err("this app does not answer clicks on its icon".into()) }
+            // Windows already on screen: only what the click opens may be raised above our card.
+            let before = if matches!(action, Action::Menu) { visible_windows(&target.pids) } else { HashSet::new() };
+            let clicked = tray_host::click(&exe, click);
+            if clicked && matches!(action, Action::Menu) {
+                raise_new_popups(target.pids.clone(), before);
+            }
+            if clicked { Ok(Outcome::Invoked) } else { Err("this app does not answer clicks on its icon".into()) }
         }
         Action::Quit => {
             let out = quit_target(&target);

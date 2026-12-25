@@ -14,7 +14,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 // handlers run first. Text fields keep theirs, for copy and paste.
 window.addEventListener("contextmenu", (e) => {
   if (!(e.target as Element).closest?.("input, textarea, [contenteditable=true]")) e.preventDefault();
-});
+}, true);
 
 // Once, shortly after start: tell the user when GitHub has a newer version (silent when offline).
 if (new URLSearchParams(location.search).get("window") === "dock") {
