@@ -471,6 +471,8 @@ export const ar: Dictionary = {
   "apps.pin": "تثبيت في Dotflex",
   "apps.addApp": "إضافة تطبيق…",
   "apps.unpin": "إلغاء التثبيت من Dotflex",
+  "apps.pinStart": "تثبيت في قائمة ابدأ",
+  "apps.unpinStart": "إلغاء التثبيت من قائمة ابدأ",
   "pomodoro.focus": "تركيز {round}/4",
   "pomodoro.break": "استراحة",
   "pomodoro.focusDone": "اكتمل التركيز {round}/4",

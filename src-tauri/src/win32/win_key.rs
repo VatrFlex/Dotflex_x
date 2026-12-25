@@ -99,7 +99,11 @@ pub const WINKEY_FLAG: &str = "--dotflex-winkey";
 /// Helper: foreground changed. Windows calls the most recently installed low-level keyboard hook first, and a
 /// focused WebView2 (the dock with the Dotflex menu open) installs its own, which took the Windows key before ours.
 /// Re-registering ours after each foreground change keeps it first.
-unsafe extern "system" fn foreground_changed(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
+unsafe extern "system" fn foreground_changed(_: HWINEVENTHOOK, _: u32, window: HWND, _: i32, _: i32, _: u32, _: u32) {
+    if is_start_window(window) {
+        let window = window.0 as isize;
+        let _ = std::thread::Builder::new().name("dotflex-close-start".into()).spawn(move || close_native_start(window));
+    }
     let tid = HOOK_THREAD.load(Ordering::SeqCst);
     let _ = std::thread::Builder::new().name("dotflex-winkey-rehook".into()).spawn(move || {
         let mut slept = 0;
@@ -126,6 +130,8 @@ static WIN_CHORD: AtomicBool = AtomicBool::new(false);
 static Q_HELD: AtomicBool = AtomicBool::new(false);
 static WIN_USED: AtomicBool = AtomicBool::new(false);
 const VK_Q: u32 = 0x51;
+/// Ctrl+Esc is ours too: held, so auto-repeat does not toggle and the release is swallowed.
+static ESC_HELD: AtomicBool = AtomicBool::new(false);
 static DOCK: AtomicIsize = AtomicIsize::new(0);
 static APP: OnceCell<AppHandle> = OnceCell::new();
 /// Dock process: the fullscreen app the menu was opened over, given the keyboard back when the menu closes.
@@ -134,8 +140,9 @@ static RETURN_TO: AtomicIsize = AtomicIsize::new(0);
 static PRESSES: AtomicU64 = AtomicU64::new(0);
 static ANSWERED: AtomicU64 = AtomicU64::new(0);
 /// A dock page that has not answered a press after this long is gone (renderer crashed or hung).
-const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_millis(1500);
+const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_millis(5000);
 const VK_CONTROL: u16 = 0x11;
+const VK_SHIFT: u16 = 0x10;
 const VK_ESCAPE: u16 = 0x1B;
 
 /// Start (`Some(dock)`) or stop (`None`) the helper process. Idempotent; the helper is killed by the thread
@@ -256,6 +263,21 @@ unsafe extern "system" fn keyboard_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LR
             WIN_USED.store(false, Ordering::SeqCst);
         }
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
+            if info.vkCode == VK_ESCAPE as u32 {
+                use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+                let down = |vk: u16| unsafe { GetAsyncKeyState(vk as i32) } < 0;
+                if !pressed && ESC_HELD.swap(false, Ordering::SeqCst) {
+                    return LRESULT(1);
+                }
+                // Ctrl+Shift+Esc stays Task Manager.
+                if pressed && (ESC_HELD.load(Ordering::SeqCst) || (down(VK_CONTROL) && !down(VK_SHIFT))) {
+                    if !ESC_HELD.swap(true, Ordering::SeqCst) {
+                        let tid = TARGET_THREAD.load(Ordering::SeqCst);
+                        let _ = unsafe { PostThreadMessageW(tid, WM_OPEN_SEARCH, WPARAM(0), LPARAM(0)) };
+                    }
+                    return LRESULT(1);
+                }
+            }
             // Q while Win is still held back (Windows never saw it): ours, and Windows gets neither key.
             if info.vkCode == VK_Q && state.down != 0 && !state.chord {
                 if !pressed {
@@ -309,29 +331,39 @@ unsafe extern "system" fn keyboard_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LR
 fn can_take_over() -> bool {
     let dock = HWND(DOCK.load(Ordering::SeqCst) as *mut core::ffi::c_void);
     unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(dock)) }.as_bool()
-        && !native_start_open()
         && foreground_accepts_input()
 }
 
-/// Windows' own Start (opened by Ctrl+Esc or by clicking its button) is in front:
-/// that press belongs to Windows, which closes Start, so both menus never show at once.
-fn native_start_open() -> bool {
+/// Is `window` Windows' own Start / Search?
+fn is_start_window(window: HWND) -> bool {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
     unsafe {
-        let fg = GetForegroundWindow();
-        if fg.0.is_null() {
+        if window.0.is_null() {
             return false;
         }
         let mut pid = 0u32;
-        GetWindowThreadProcessId(fg, Some(&mut pid));
+        GetWindowThreadProcessId(window, Some(&mut pid));
         let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
         let mut buf = [0u16; 512];
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
         let _ = CloseHandle(process);
         ok && is_start_host(&String::from_utf16_lossy(&buf[..len as usize]))
+    }
+}
+
+/// Windows' Start got through anyway (an elevated window in front, another program's Ctrl+Esc): close it with Esc.
+fn close_native_start(window: isize) {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    let window = HWND(window as *mut core::ffi::c_void);
+    for _ in 0..3 {
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        if unsafe { GetForegroundWindow() } != window {
+            return;
+        }
+        send(&[(VK_ESCAPE, 0, false, false), (VK_ESCAPE, 0, true, false)]);
     }
 }
 
@@ -421,8 +453,7 @@ pub fn take_foreground(hwnd: HWND) {
 fn open_search() {
     let dock = DOCK.load(Ordering::SeqCst);
     if dock != 0 && !bring_dock_forward(HWND(dock as *mut core::ffi::c_void)) {
-        // Windows would not give the hidden dock the foreground: its own Start beats a press that does nothing.
-        send(&[(VK_CONTROL, 0, false, false), (VK_ESCAPE, 0, false, false), (VK_ESCAPE, 0, true, false), (VK_CONTROL, 0, true, false)]);
+        // Windows would not give the hidden dock the foreground: the next press tries again.
         return;
     }
     let Some(app) = APP.get() else { return };
@@ -459,8 +490,8 @@ fn bring_dock_forward(dock: HWND) -> bool {
     if !hidden && unsafe { GetForegroundWindow() } != dock {
         RETURN_TO.store(0, Ordering::SeqCst);
     }
-    take_foreground(dock);
-    if hidden && unsafe { GetForegroundWindow() } != dock {
+    if !claim_foreground(dock) && hidden {
+        crate::diagnostics::action("winkey", "Win key: Windows refused the dock the foreground");
         RETURN_TO.store(0, Ordering::SeqCst);
         unsafe {
             let _ = ShowWindow(dock, SW_HIDE);
@@ -468,6 +499,46 @@ fn bring_dock_forward(dock: HWND) -> bool {
         return false;
     }
     true
+}
+
+/// Over a fullscreen app Windows often refuses the first `SetForegroundWindow`, or applies it a few ms later.
+/// Giving up at once opened Windows' own Start (the fallback in `open_search`), so wait, then try again while
+/// sharing the input queue of the window in front. False: still refused after every attempt.
+fn claim_foreground(dock: HWND) -> bool {
+    use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, IsHungAppWindow, MSG, PM_NOREMOVE, PeekMessageW,
+        SetForegroundWindow, WM_USER,
+    };
+    take_foreground(dock);
+    for attempt in 0..5 {
+        for _ in 0..10 {
+            if unsafe { GetForegroundWindow() } == dock {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        if attempt == 4 {
+            break;
+        }
+        unsafe {
+            // AttachThreadInput needs a message queue on this thread.
+            let mut msg = MSG::default();
+            let _ = PeekMessageW(&mut msg, None, WM_USER, WM_USER, PM_NOREMOVE);
+            let front = GetForegroundWindow();
+            let me = GetCurrentThreadId();
+            // Never attach to a hung window: its queue would stall ours.
+            let other = if front.0.is_null() || IsHungAppWindow(front).as_bool() { 0 } else { GetWindowThreadProcessId(front, None) };
+            let attached = other != 0 && other != me && AttachThreadInput(me, other, true).as_bool();
+            send(&[(VK_MASK, 0, false, false), (VK_MASK, 0, true, false)]);
+            let _ = BringWindowToTop(dock);
+            let _ = SetForegroundWindow(dock);
+            if attached {
+                let _ = AttachThreadInput(me, other, false);
+            }
+        }
+    }
+    false
 }
 
 /// The menu was dismissed (Win again or Esc): hand the keyboard back to the fullscreen app it covered. Not after

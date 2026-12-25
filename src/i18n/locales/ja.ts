@@ -471,6 +471,8 @@ export const ja: Dictionary = {
   "apps.pin": "Dotflex にピン留め",
   "apps.addApp": "アプリを追加…",
   "apps.unpin": "Dotflex からピン留めを外す",
+  "apps.pinStart": "スタートメニューにピン留め",
+  "apps.unpinStart": "スタートメニューからピン留めを外す",
   "pomodoro.focus": "集中 {round}/4",
   "pomodoro.break": "休憩",
   "pomodoro.focusDone": "集中 {round}/4 完了",

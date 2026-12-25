@@ -471,6 +471,8 @@ export const zh: Dictionary = {
   "apps.pin": "固定到 Dotflex",
   "apps.addApp": "添加应用…",
   "apps.unpin": "从 Dotflex 取消固定",
+  "apps.pinStart": "固定到“开始”菜单",
+  "apps.unpinStart": "从“开始”菜单取消固定",
   "pomodoro.focus": "专注 {round}/4",
   "pomodoro.break": "休息",
   "pomodoro.focusDone": "专注 {round}/4 完成",

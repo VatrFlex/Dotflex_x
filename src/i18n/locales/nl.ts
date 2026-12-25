@@ -471,6 +471,8 @@ export const nl: Dictionary = {
   "apps.pin": "Vastmaken aan Dotflex",
   "apps.addApp": "App toevoegen…",
   "apps.unpin": "Losmaken van Dotflex",
+  "apps.pinStart": "Vastmaken aan Start",
+  "apps.unpinStart": "Losmaken van Start",
   "pomodoro.focus": "Focus {round}/4",
   "pomodoro.break": "Pauze",
   "pomodoro.focusDone": "Focus {round}/4 voltooid",

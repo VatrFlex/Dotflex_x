@@ -522,6 +522,8 @@ const en = {
   "apps.pin": "Pin to Dotflex",
   "apps.addApp": "Add an app…",
   "apps.unpin": "Unpin from Dotflex",
+  "apps.pinStart": "Pin to Start menu",
+  "apps.unpinStart": "Unpin from Start menu",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",
@@ -1594,6 +1596,8 @@ const fr: Dictionary = {
   "apps.pin": "Épingler à Dotflex",
   "apps.addApp": "Ajouter une application…",
   "apps.unpin": "Désépingler de Dotflex",
+  "apps.pinStart": "Épingler au menu Démarrer",
+  "apps.unpinStart": "Désépingler du menu Démarrer",
 
   // ------------------------------------------------------------ utilities
   "pomodoro.focus": "Focus {round}/4",

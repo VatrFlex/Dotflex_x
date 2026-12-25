@@ -51,7 +51,9 @@ export function AudioSpectrumSurface({ maxHeight = 76 }: { maxHeight?: number })
       const h = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      schedule();
+      // Resizing wipes the canvas: repaint now, before the browser shows it, or the wave blinks.
+      if (frame) cancelAnimationFrame(frame);
+      draw();
     };
     const off = subscribePulse(({ peak }) => {
       level = envelope(level, peak);

@@ -471,6 +471,8 @@ export const ko: Dictionary = {
   "apps.pin": "Dotflex에 고정",
   "apps.addApp": "앱 추가…",
   "apps.unpin": "Dotflex에서 고정 해제",
+  "apps.pinStart": "시작 메뉴에 고정",
+  "apps.unpinStart": "시작 메뉴에서 제거",
   "pomodoro.focus": "집중 {round}/4",
   "pomodoro.break": "휴식",
   "pomodoro.focusDone": "집중 {round}/4 완료",

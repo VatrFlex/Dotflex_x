@@ -1,7 +1,7 @@
 // « Internet »: connection state and speed on the bar; click for the last minute's statistics.
 
 import { EthernetPort, Globe, Wifi, WifiOff } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { Popover, Sparkline, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { formatBytesPerSecond } from "../lib/format";
@@ -56,14 +56,15 @@ export function InternetWidget({ span }: WidgetProps) {
     <>
       <WidgetCard span={span} cardRef={cardRef} fit="value" title={`${state}${last?.networkAdapter ? ` · ${last.networkAdapter}` : ""}`}
         onClick={preview ? undefined : () => setOpen((o) => !o)} keyboardAccessible={!preview} className="lb-focus cursor-pointer">
-        <div className="flex min-w-0 items-center gap-2">
-          <Icon size={16} strokeWidth={2.2} className="shrink-0" style={{ color }} />
-          {span !== "1x1" && (
-            <div className="min-w-0 leading-tight">
-              <div className="truncate font-semibold tabular-nums">{offline ? text.offline : `↓ ${down}`}</div>
-              <div className="truncate tabular-nums lb-muted" style={{ fontSize: "var(--lb-small)" }}>↑ {formatBytesPerSecond(last?.netUpBps ?? 0)}</div>
-            </div>
-          )}
+        <div className="dfx-net" data-state={offline ? "off" : limited ? "limited" : "on"} style={{ "--net": color } as CSSProperties}>
+          <span className="dfx-net-orb"><Icon size={15} strokeWidth={2.4} /></span>
+          {span !== "1x1" && (offline ? <span className="truncate font-semibold">{text.offline}</span> : (
+            <span className="dfx-net-speeds tabular-nums">
+              <span><i style={{ color: "var(--lb-accent)" }}>▼</i> {down}</span>
+              <span><i style={{ color: "var(--lb-purple)" }}>▲</i> {formatBytesPerSecond(last?.netUpBps ?? 0)}</span>
+            </span>
+          ))}
+          {span !== "1x1" && !offline && <span className="dfx-net-wave" aria-hidden><Sparkline values={rows[0].values} width={140} height={26} color="var(--lb-accent)" /></span>}
         </div>
       </WidgetCard>
       <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={320} testId="internet-flyout">
@@ -79,19 +80,17 @@ export function InternetWidget({ span }: WidgetProps) {
               <div className="text-[11px] lb-muted">{text.ping}</div>
             </div>
           </div>
-          {rows.map((r) => (
-            <div key={r.label}>
-              <div className="flex items-baseline justify-between">
-                <span className="text-[12px]">{r.label}</span>
-                <span className="text-[16px] font-semibold tabular-nums" style={{ color: r.color }}>{formatBytesPerSecond(r.values[r.values.length - 1] ?? 0)}</span>
+          <div className="grid grid-cols-2 gap-2">
+            {rows.map((r) => (
+              <div key={r.label} className="dfx-net-tile" style={{ "--net": r.color } as CSSProperties}>
+                <div className="text-[11.5px] lb-muted">{r.label}</div>
+                <div className="truncate text-[17px] font-bold tabular-nums" style={{ color: r.color }}>{formatBytesPerSecond(r.values[r.values.length - 1] ?? 0)}</div>
+                <Sparkline values={r.values} width={124} height={44} color={r.color} />
+                <div className="text-[10.5px] tabular-nums lb-muted">{text.peak}: {formatBytesPerSecond(Math.max(0, ...r.values))}</div>
+                <div className="text-[10.5px] tabular-nums lb-muted">{text.average}: {formatBytesPerSecond(r.values.reduce((a, b) => a + b, 0) / Math.max(1, r.values.length))}</div>
               </div>
-              <Sparkline values={r.values} width={288} height={40} color={r.color} />
-              <div className="flex justify-between text-[11px] tabular-nums lb-muted">
-                <span>{text.peak}: {formatBytesPerSecond(Math.max(0, ...r.values))}</span>
-                <span>{text.average}: {formatBytesPerSecond(r.values.reduce((a, b) => a + b, 0) / Math.max(1, r.values.length))}</span>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
           <div className="text-[11.5px]">
             <div className="lb-muted">{text.total}</div>
             <div className="font-semibold tabular-nums">↓ {bytes(stats?.rxBytes ?? 0)}   ↑ {bytes(stats?.txBytes ?? 0)}</div>

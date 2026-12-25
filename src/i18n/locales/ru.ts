@@ -471,6 +471,8 @@ export const ru: Dictionary = {
   "apps.pin": "Закрепить в Dotflex",
   "apps.addApp": "Добавить приложение…",
   "apps.unpin": "Открепить от Dotflex",
+  "apps.pinStart": "Закрепить в меню «Пуск»",
+  "apps.unpinStart": "Открепить от меню «Пуск»",
   "pomodoro.focus": "Фокус {round}/4",
   "pomodoro.break": "Перерыв",
   "pomodoro.focusDone": "Фокус {round}/4 завершён",

@@ -104,6 +104,10 @@ export const ipc = {
   pinApp: (target: string, name: string, iconKey: string) => invoke<void>("pin_app", { target, name, iconKey }),
   unpinApp: (target: string) => invoke<void>("unpin_app", { target }),
   pinPaths: (paths: string[]) => invoke<number>("pin_paths", { paths }),
+  /** The Start menu's own pins, separate from the app bar's (`pinApp`). */
+  listStartPins: () => invoke<{ path: string; name: string }[]>("list_start_pins"),
+  pinStart: (path: string, name: string) => invoke<void>("pin_start", { path, name }),
+  unpinStart: (path: string) => invoke<void>("unpin_start", { path }),
   pickProgram: () => invoke<string | null>("pick_program"),
   shelfDrag: (path: string) => invoke<void>("shelf_drag", { path }),
   openTarget: (target: string) => invoke<void>("open_target", { target }),

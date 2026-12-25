@@ -5,6 +5,7 @@
 // in-menu confirmation). Closes on an outside click or Escape.
 
 import {
+  Volume2, Monitor, SunMoon, BatteryCharging, LayoutGrid, Download, FileText, Image as ImageIcon, FolderOpen, Trash2,
   ArrowLeft,
   Bluetooth,
   ChevronRight,
@@ -35,7 +36,7 @@ import {
   WifiOff,
   type LucideIcon, Pin, PinOff,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { AppIcon } from "./AppIcon";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
@@ -108,6 +109,36 @@ export function BrandGlyph() {
       <path d="M6.5 11.15H17.5" stroke="url(#lb-cap-prism)" strokeWidth="0.9" strokeLinecap="round" />
     </svg>
   );
+}
+
+/** Extra Start menu buttons. `target` goes to `open_target`; none opens Dotflex's settings. */
+const EXTRA_TILES: { id: string; ru: string; en: string; icon: LucideIcon; target?: string }[] = [
+  { id: "sound", ru: "Звук", en: "Sound", icon: Volume2, target: "ms-settings:sound" },
+  { id: "display", ru: "Экран", en: "Display", icon: Monitor, target: "ms-settings:display" },
+  { id: "nightlight", ru: "Ночной свет", en: "Night light", icon: SunMoon, target: "ms-settings:nightlight" },
+  { id: "power", ru: "Питание", en: "Power", icon: BatteryCharging, target: "ms-settings:powersleep" },
+  { id: "apps", ru: "Приложения", en: "Apps", icon: LayoutGrid, target: "ms-settings:appsfeatures" },
+  { id: "downloads", ru: "Загрузки", en: "Downloads", icon: Download, target: "downloads" },
+  { id: "documents", ru: "Документы", en: "Documents", icon: FileText, target: "documents" },
+  { id: "pictures", ru: "Изображения", en: "Pictures", icon: ImageIcon, target: "pictures" },
+  { id: "explorer", ru: "Проводник", en: "Explorer", icon: FolderOpen, target: "explorer" },
+  { id: "recycle", ru: "Корзина", en: "Recycle Bin", icon: Trash2, target: "recycle-bin" },
+  { id: "dotflex", ru: "Настройки Dotflex", en: "Dotflex settings", icon: SlidersHorizontal },
+];
+const ALL_TILES = [
+  { id: "network", ru: "Интернет", en: "Network" },
+  { id: "bluetooth", ru: "Bluetooth", en: "Bluetooth" },
+  { id: "capture", ru: "Видно при записи", en: "Visible in capture" },
+  { id: "winsettings", ru: "Параметры Windows", en: "Windows settings" },
+  ...EXTRA_TILES,
+];
+const TILES_KEY = "dotflex.startTiles";
+function loadTiles(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(TILES_KEY) ?? "null");
+    if (Array.isArray(saved)) return saved.filter((x): x is string => typeof x === "string");
+  } catch { /* first run or unreadable */ }
+  return ["network", "bluetooth", "capture", "winsettings"];
 }
 
 /** One app in the « Épinglé » grid / search results: icon over a two-line-max name, like Start. */
@@ -490,6 +521,13 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
   const [windowsPhoto, setWindowsPhoto] = useState<string | null>(null);
   const [profileMenu, setProfileMenu] = useState(false);
   const [cellMenu, setCellMenu] = useState<{ x: number; y: number; path: string; name: string } | null>(null);
+  const [tiles, setTiles] = useState<string[]>(loadTiles);
+  const [editTiles, setEditTiles] = useState(false);
+  const toggleTile = (id: string) => setTiles((old) => {
+    const next = old.includes(id) ? old.filter((x) => x !== id) : [...old, id];
+    try { localStorage.setItem(TILES_KEY, JSON.stringify(next)); } catch { /* storage unavailable: kept until restart */ }
+    return next;
+  });
   const searchRef = useRef<HTMLInputElement | null>(null);
   const appListRef = useRef<HTMLDivElement | null>(null);
 
@@ -498,20 +536,31 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
     if (view === "main") searchRef.current?.focus({ preventScroll: true });
   }, [view]);
 
-  // Every pin, in its saved order (shared with the dock); the grid scrolls.
+  // The menu keeps its own pins; the app bar's are only read to label the context menu.
+  const [barPins, setBarPins] = useState<string[]>([]);
   const loadPins = () => void ipc
+    .listStartPins()
+    .then((pins) => setPinned(pins.map((p) => ({ name: p.name, path: p.path, iconKey: p.path }))))
+    .catch(() => undefined);
+  const loadBarPins = () => void ipc
     .listApps()
-    .then((apps) => setPinned(apps.flatMap((a) => (a.pinnedPath ? [{ name: a.name, path: a.pinnedPath, iconKey: a.iconKey }] : []))))
+    .then((apps) => setBarPins(apps.flatMap((a) => (a.pinnedPath ? [a.pinnedPath.toLowerCase()] : []))))
     .catch(() => undefined);
   const pinError = (err: unknown) => void ipc.pushToast({ id: "start-pin", kind: "system", title: errorMessage(err) });
   const isPinned = (path: string) => pinned.some((p) => p.path.toLowerCase() === path.toLowerCase());
   const togglePin = (path: string, name: string) =>
-    void (isPinned(path) ? ipc.unpinApp(path) : ipc.pinApp(path, name, path)).then(loadPins, pinError);
+    void (isPinned(path) ? ipc.unpinStart(path) : ipc.pinStart(path, name)).then(loadPins, pinError);
+  const isOnBar = (path: string) => barPins.includes(path.toLowerCase());
+  const toggleBarPin = (path: string, name: string) =>
+    void (isOnBar(path) ? ipc.unpinApp(path) : ipc.pinApp(path, name, path)).then(loadBarPins, pinError);
   // Windows' file dialog takes the focus and closes the menu; the pin still lands.
-  const addProgram = () => void ipc.pickProgram().then((path) => (path ? ipc.pinPaths([path]).then(loadPins) : undefined)).catch(pinError);
+  const addProgram = () => void ipc.pickProgram()
+    .then((path) => (path ? ipc.pinStart(path, path.split("\\").pop()!.replace(/\.(exe|lnk)$/i, "")).then(loadPins) : undefined))
+    .catch(pinError);
 
   useEffect(() => {
     loadPins();
+    loadBarPins();
     void ipc.userDisplayName().then(setUserName).catch(() => undefined);
     void ipc.userAccountPicture().then(setWindowsPhoto).catch(() => undefined);
   }, []);
@@ -653,7 +702,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
           ? hits.map((hit, i) => <AppCell key={hit.path} testId="sysmenu-hit" name={hit.name} iconKey={hit.path} active={i === 0} {...cellProps(hit.path, hit.name)} />)
           : pinned.map((app) => <AppCell key={app.path} testId="sysmenu-pin" name={app.name} iconKey={app.iconKey} {...cellProps(app.path, app.name)} />)}
         {!hits && (
-          <button data-testid="sysmenu-pin-add" type="button" className="lb-start-add lb-focus flex min-w-0 flex-col items-center gap-1.5 px-1 pb-1.5 pt-2.5" onClick={addProgram}>
+          <button data-testid="sysmenu-pin-add" type="button" aria-label={lang === "ru" ? "Добавить" : "Add"} className="lb-start-add lb-focus flex min-w-0 flex-col items-center gap-1.5 px-1 pb-1.5 pt-2.5" onClick={addProgram}>
             <span className="flex h-[34px] w-[34px] items-center justify-center"><Plus size={20} strokeWidth={STROKE} /></span>
             <span className="w-full truncate text-center text-[11px] leading-tight">{lang === "ru" ? "Добавить" : "Add"}</span>
           </button>
@@ -671,22 +720,26 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
           onClose={() => setCellMenu(null)}
           items={[
             isPinned(cellMenu.path)
-              ? { id: "unpin", label: t("apps.unpin"), icon: PinOff, onSelect: () => togglePin(cellMenu.path, cellMenu.name) }
-              : { id: "pin", label: t("apps.pin"), icon: Pin, onSelect: () => togglePin(cellMenu.path, cellMenu.name) },
+              ? { id: "unpin-start", label: t("apps.unpinStart"), icon: PinOff, onSelect: () => togglePin(cellMenu.path, cellMenu.name) }
+              : { id: "pin-start", label: t("apps.pinStart"), icon: Pin, onSelect: () => togglePin(cellMenu.path, cellMenu.name) },
+            isOnBar(cellMenu.path)
+              ? { id: "unpin", label: t("apps.unpin"), icon: PinOff, onSelect: () => toggleBarPin(cellMenu.path, cellMenu.name) }
+              : { id: "pin", label: t("apps.pin"), icon: Pin, onSelect: () => toggleBarPin(cellMenu.path, cellMenu.name) },
             { id: "admin", label: t("apps.runAsAdmin"), icon: ShieldCheck, disabled: !canElevate(cellMenu.path), onSelect: () => launch(cellMenu.path, true) },
             uninstallItem(cellMenu.path, cellMenu.name, (message) => void ipc.pushToast({ id: `uninstall-${cellMenu.path}`, kind: "system", title: message }), onClose),
           ]}
         />
       )}
 
-      {/* Options, each with the liquid glass switch (two columns, so the menu still fits above the dock). */}
+      {/* The buttons the person picked (Start menu -> "Change buttons"). */}
       <div className="lb-start-options mt-2 grid gap-1.5" role="group" aria-label={t("sysmenu.appearance")}>
-        {ethernet ? (
+        {tiles.map((id) => {
+          if (id === "network") return <Fragment key={id}>{ethernet ? (
           <OptionRow testId="sysmenu-ethernet" icon={EthernetPort} label={t("sysmenu.ethernet")} title={`${t("sysmenu.ethernet")} · ${t("sysmenu.connected")}`} onClick={() => settingsPage("ms-settings:network-ethernet")} onMore={wifi === null ? undefined : () => setView("wifi")} moreLabel={t("net.networks")} />
         ) : (
           <OptionRow testId="sysmenu-wifi" icon={wifi === false ? WifiOff : Wifi} label={t("sysmenu.wifi")} title={`${t("sysmenu.wifi")} · ${wifiStatus}`} checked={wifi} busy={busy === "wifi"} onClick={() => void toggle("wifi")} onMore={() => setView("wifi")} moreLabel={t("net.networks")} />
-        )}
-        <OptionRow
+        )}</Fragment>;
+          if (id === "bluetooth") return <Fragment key={id}><OptionRow
           testId="sysmenu-bluetooth"
           icon={Bluetooth}
           label={t("sysmenu.bluetooth")}
@@ -696,10 +749,29 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
           onClick={() => void toggle("bluetooth")}
           onMore={() => setView("bluetooth")}
           moreLabel={t("bt.devices")}
-        />
-        <OptionRow testId="sysmenu-capture" icon={ScreenShare} label={t("sysmenu.captureVisible")} title={t("sysmenu.captureVisibleHint")} checked={settings?.captureVisible ?? false} onClick={() => void patchSettings((x) => ({ ...x, captureVisible: !x.captureVisible }))} />
-        <OptionRow testId="sysmenu-windows-settings" icon={Settings} label={t("sysmenu.windowsSettings")} title={t("sysmenu.windowsSettings")} onClick={() => settingsPage("ms-settings:")} />
+        /></Fragment>;
+          if (id === "capture") return <Fragment key={id}><OptionRow testId="sysmenu-capture" icon={ScreenShare} label={t("sysmenu.captureVisible")} title={t("sysmenu.captureVisibleHint")} checked={settings?.captureVisible ?? false} onClick={() => void patchSettings((x) => ({ ...x, captureVisible: !x.captureVisible }))} /></Fragment>;
+          if (id === "winsettings") return <Fragment key={id}><OptionRow testId="sysmenu-windows-settings" icon={Settings} label={t("sysmenu.windowsSettings")} title={t("sysmenu.windowsSettings")} onClick={() => settingsPage("ms-settings:")} /></Fragment>;
+          const tile = EXTRA_TILES.find((x) => x.id === id);
+          if (!tile) return null;
+          const label = lang === "ru" ? tile.ru : tile.en;
+          return <OptionRow key={id} testId={`sysmenu-${id}`} icon={tile.icon} label={label} title={label}
+            onClick={() => (tile.target ? settingsPage(tile.target) : (onClose(), void ipc.openWindow("settings").catch(() => undefined)))} />;
+        })}
       </div>
+      <button type="button" className="lb-focus mt-1.5 self-center rounded-full border-none bg-transparent px-3 py-1 text-[11px] lb-muted" aria-expanded={editTiles} onClick={() => setEditTiles((v) => !v)}>
+        {editTiles ? (lang === "ru" ? "Готово" : "Done") : lang === "ru" ? "Изменить кнопки" : "Change buttons"}
+      </button>
+      {editTiles && (
+        <div className="flex flex-wrap justify-center gap-1">
+          {ALL_TILES.map((x) => {
+            const on = tiles.includes(x.id);
+            return <button key={x.id} type="button" aria-pressed={on} className="lb-focus rounded-full border-none px-2.5 py-1 text-[11px]"
+              style={{ background: on ? "color-mix(in srgb, var(--lb-accent) 45%, transparent)" : "rgb(255 255 255 / .08)", color: "var(--lb-text)" }}
+              onClick={() => toggleTile(x.id)}>{on ? "✓ " : "+ "}{lang === "ru" ? x.ru : x.en}</button>;
+          })}
+        </div>
+      )}
 
       </div><StartMenuArtwork /></div>
 
@@ -724,16 +796,16 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
         <FooterButton testId="sysmenu-power" icon={Power} label={t("sysmenu.power")} expanded={powerMenu} onClick={() => { setPowerMenu((o) => !o); setConfirm(null); }} />
       </div>
       {profileMenu && (
-        <div className="absolute bottom-[48px] start-0 z-10 flex min-w-[180px] flex-col gap-1 p-1.5" style={{ ...SURFACE, borderRadius: 14 }}>
-          <button className="lb-row lb-focus px-3 py-2 text-start text-[12px]" onClick={() => { setProfileMenu(false); onChoosePhoto(); }}>{t("profile.changePhoto")}</button>
-          <button className="lb-row lb-focus px-3 py-2 text-start text-[12px]" onClick={() => { void patchSettings((x) => ({ ...x, profileAvatar: null })); setProfileMenu(false); }}>{t("profile.resetPhoto")}</button>
-          <button className="lb-row lb-focus px-3 py-2 text-start text-[12px]" onClick={() => settingsPage("ms-settings:yourinfo")}>{t("sysmenu.account")}</button>
+        <div className="lb-menu dfx-flyout absolute bottom-[48px] start-0 z-10 flex min-w-[210px] flex-col gap-1 p-1.5">
+          <button className="lb-row lb-focus px-3 py-2 text-start text-[12px]" onClick={() => { setProfileMenu(false); onChoosePhoto(); }}><ImageIcon size={15} aria-hidden />{t("profile.changePhoto")}</button>
+          <button className="lb-row lb-focus px-3 py-2 text-start text-[12px]" onClick={() => { void patchSettings((x) => ({ ...x, profileAvatar: null })); setProfileMenu(false); }}><RotateCcw size={15} aria-hidden />{t("profile.resetPhoto")}</button>
+          <button className="lb-row lb-focus px-3 py-2 text-start text-[12px]" onClick={() => settingsPage("ms-settings:yourinfo")}><User size={15} aria-hidden />{t("sysmenu.account")}</button>
         </div>
       )}
 
       {/* Power flyout above the power button, as on Start. */}
       {powerMenu && (
-        <div data-testid="sysmenu-power-menu" role="menu" aria-label={t("sysmenu.power")} className="absolute bottom-[46px] end-0 z-10 w-[min(180px,90%)] p-1.5" style={{ ...SURFACE, padding: 6, borderRadius: 14 }}>
+        <div data-testid="sysmenu-power-menu" role="menu" aria-label={t("sysmenu.power")} className="lb-menu dfx-flyout absolute bottom-[46px] end-0 z-10 w-[min(180px,90%)]" style={{ padding: 6 }}>
           {confirm ? (
             <div data-testid="sysmenu-confirm" className="px-1.5 pb-1 pt-1.5" role="alertdialog" aria-label={t(`sysmenu.${confirm}`)}>
               <div className="pb-2.5 text-[12px] leading-snug">{confirm === "restart" ? t("sysmenu.confirmRestart") : t("sysmenu.confirmShutdown")}</div>

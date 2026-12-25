@@ -471,6 +471,8 @@ export const tr: Dictionary = {
   "apps.pin": "Dotflex'a sabitle",
   "apps.addApp": "Uygulama ekle…",
   "apps.unpin": "Dotflex'tan kaldır",
+  "apps.pinStart": "Başlat menüsüne sabitle",
+  "apps.unpinStart": "Başlat menüsünden kaldır",
   "pomodoro.focus": "Odak {round}/4",
   "pomodoro.break": "Mola",
   "pomodoro.focusDone": "Odak {round}/4 tamamlandı",

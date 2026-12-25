@@ -471,6 +471,8 @@ export const pt: Dictionary = {
   "apps.pin": "Fixar no Dotflex",
   "apps.addApp": "Adicionar um app…",
   "apps.unpin": "Desafixar do Dotflex",
+  "apps.pinStart": "Fixar no menu Iniciar",
+  "apps.unpinStart": "Desafixar do menu Iniciar",
   "pomodoro.focus": "Foco {round}/4",
   "pomodoro.break": "Pausa",
   "pomodoro.focusDone": "Foco {round}/4 concluído",

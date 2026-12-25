@@ -4,6 +4,7 @@
 // automations and advanced. With « Ambiance Musique » on, the window takes the playing cover's
 // colours like the dock does.
 
+import { DotflexFace } from "./DotflexFace";
 import {
   Volume2,
   ChevronDown,
@@ -45,7 +46,7 @@ import { TRANSLATIONS } from "../i18n/translations";
 import { smartFilter } from "../lib/smartSearch";
 import { CATEGORIES, WIDGETS, categoryLabel, getWidget, newInstance, sanitizeLayout, searchWidgets, widgetDescription, widgetName } from "../widgets/WidgetRegistry";
 import { STARTER_RECIPES, applyRecipeSettings, parseRecipe, recipeFrom, type Recipe } from "../lib/recipes";
-import { appIconUrl, DEFAULT_FROST_LEVEL, SIZE_ORDER, SIZES, THEMES, THEME_ORDER } from "../engine/ThemeEngine";
+import { DEFAULT_FROST_LEVEL, SIZE_ORDER, SIZES, THEMES, THEME_ORDER } from "../engine/ThemeEngine";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { formatPercent } from "../lib/format";
 import { errorMessage, ipc, subscribe } from "../lib/ipc";
@@ -132,7 +133,7 @@ function Toggle(props: Omit<Parameters<typeof LiquidGlassToggle>[0], "variant">)
 
 /** Bento card: molded glass (24 px radius, thick specular rim, `.lgs-glass`), a glass orb top-right. Rows sit on hairlines. */
 function Section(props: { title: string; description?: string; children?: ReactNode; span?: 1 | 2; aside?: ReactNode; icon?: LucideIcon }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const collapsible = props.children != null;
   const sectionRef = useRef<HTMLElement>(null);
   const Icon = props.icon ?? SlidersHorizontal;
@@ -148,7 +149,7 @@ function Section(props: { title: string; description?: string; children?: ReactN
       data-settings-section
       data-setting={props.title}
       className="lgs-glass flex min-w-0 flex-col rounded-[20px] p-3.5"
-      style={{ gridColumn: props.span === 1 ? "span 1" : "1 / -1" }}
+      style={{ gridColumn: "1 / -1" }}
     >
       <div className="mb-1 flex items-start gap-2">
         {collapsible ? <button type="button" className="lb-focus flex min-w-0 flex-1 items-start gap-2.5 border-none bg-transparent p-0 text-start"
@@ -387,7 +388,6 @@ function GeneralTab({ s }: { s: Settings }) {
             <Toggle label={t("settings.fullscreenDwell")} checked={s.fullscreenDwellReveal} onChange={(v) => update((x) => ({ ...x, fullscreenDwellReveal: v }))} />
           </Row>
         )}
-        <UpdateRow />
         <Row label={t("settings.launchAtLogin")}>
           <Toggle label={t("settings.launchAtLogin")} checked={s.launchAtLogin} onChange={(v) => update((x) => ({ ...x, launchAtLogin: v }))} />
         </Row>
@@ -844,35 +844,42 @@ const APPEARANCE_DEFAULTS: Partial<Settings> = {
   glassRefraction: 1,
 };
 
-/** Check GitHub for a newer version and install it. */
-function UpdateRow() {
+/** Bottom bar: checks GitHub when Settings opens, offers to install a newer version. */
+function UpdateBar({ current }: { current: string }) {
   const { lang } = useI18n();
   const ru = lang === "ru";
-  const [busy, setBusy] = useState(false);
-  const [version, setVersion] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-  const run = async () => {
+  const [busy, setBusy] = useState(true);
+  const [found, setFound] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const run = async (install: boolean) => {
     setBusy(true);
-    setNote("");
+    setError("");
     try {
-      if (version) await ipc.installUpdate();
-      else {
-        const found = await ipc.checkUpdate();
-        setVersion(found);
-        if (!found) setNote(ru ? "У вас последняя версия" : "You are up to date");
-      }
+      if (install) await ipc.installUpdate();
+      else setFound(await ipc.checkUpdate());
     } catch (e) {
-      setNote(errorMessage(e));
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   };
+  useEffect(() => void run(false), []);
+  const text = error ? (ru ? "Не получилось: " : "Failed: ") + error
+    : busy ? (found ? (ru ? "Устанавливаю…" : "Installing…") : ru ? "Проверяю обновления…" : "Checking for updates…")
+    : found ? (ru ? `Доступна версия ${found}` : `Version ${found} is available`)
+    : ru ? "У вас последняя версия" : "You are up to date";
   return (
-    <Row label={ru ? "Обновления" : "Updates"} hint={note || (version ? `${ru ? "Доступна версия" : "Version available"} ${version}` : undefined)}>
-      <button type="button" className="lb-focus rounded-lg border-none px-3 py-1.5 text-[12px] font-semibold disabled:opacity-60" style={{ background: "var(--set-accent)", color: "#fff" }} disabled={busy} onClick={() => void run()}>
-        {busy ? "…" : version ? (ru ? "Установить" : "Install") : ru ? "Проверить" : "Check"}
+    <div className="flex min-w-0 flex-1 items-center gap-2.5" role="status">
+      <span className="dfx-mark"><DotflexFace mood={busy ? "busy" : error ? "idle" : found ? "new" : "happy"} /></span>
+      <span className="min-w-0 flex-1" title={text}>
+        <span className="block truncate text-[12px] font-semibold">{text}</span>
+        <span className="block truncate text-[10.5px] lb-muted">{current && `Dotflex v${current}`}</span>
+      </span>
+      <button type="button" className="lgs-btn lb-focus shrink-0 rounded-full border-none px-3 py-1.5 text-[12px] font-semibold disabled:opacity-60"
+        style={found ? { background: "var(--set-accent)", color: "#000" } : undefined} disabled={busy} onClick={() => void run(Boolean(found))}>
+        {found ? (ru ? "Обновить" : "Update") : ru ? "Проверить" : "Check"}
       </button>
-    </Row>
+    </div>
   );
 }
 
@@ -982,6 +989,7 @@ export function SettingsModal() {
     <div className="flex h-full w-full">
       <div className="lgs relative flex h-full w-full overflow-hidden rounded-[20px]" style={rootStyle} data-ambient={ambient.length > 0 ? "on" : "off"} data-backdrop={backdrop}>
         <PanelBackdrop onState={setBackdrop} />
+        <span className="dfx-watermark" aria-hidden><DotflexFace size={360} /></span>
         {/* Smoke over the whole window (stronger over bright desktops), music colours from the top edge. */}
         <div
           aria-hidden
@@ -998,7 +1006,7 @@ export function SettingsModal() {
           className="lgs-glass lgs-side relative m-3 flex w-[228px] shrink-0 flex-col gap-3 rounded-[20px] p-3"
         >
           <div data-tauri-drag-region className="flex items-center gap-2 px-1 pt-0.5">
-            <img src={appIconUrl(settings?.theme)} alt="" width={26} height={26} className="rounded-[7px]" draggable={false} />
+            <span className="dfx-mark"><DotflexFace /></span>
             <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Dotflex</span>
             {version && (
               <span
@@ -1108,6 +1116,7 @@ export function SettingsModal() {
             </button>
           </div>
           <div className="lb-thin-scroll flex-1 overflow-y-auto pb-20 ps-2 pe-4">
+            <div key={tab} className="dfx-page">
             {!settings ? (
               <div className="py-10 text-center lb-muted">{t("common.loading")}</div>
             ) : tab === "general" ? (
@@ -1121,6 +1130,7 @@ export function SettingsModal() {
             ) : (
               <AdvancedTab s={settings} />
             )}
+            </div>
           </div>
 
           {/* floating action / status bar */}
@@ -1138,7 +1148,7 @@ export function SettingsModal() {
             >
               {confirmReset ? t("settings.resetConfirm") : t("settings.resetDefaults")}
             </button>
-            <span className="min-w-0 flex-1 truncate text-[11.5px] lb-faint">{confirmReset ? t("settings.resetScope") : ""}</span>
+            {confirmReset ? <span className="min-w-0 flex-1 truncate text-[11.5px] lb-faint">{t("settings.resetScope")}</span> : <UpdateBar current={version} />}
             <span className="flex shrink-0 items-center gap-1.5 text-[11.5px]" role="status" style={{ color: saving ? "var(--lb-muted)" : "var(--lb-green)" }}>
               {saving ? <RefreshCw size={12} className="animate-spin" /> : <Check size={12} strokeWidth={2.8} />}
               {saving ? t("common.saving") : t("settings.allSaved")}

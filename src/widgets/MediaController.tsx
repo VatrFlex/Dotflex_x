@@ -501,19 +501,21 @@ export function MediaController({ span }: WidgetProps) {
 
   const flyout = (
     <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={280} testId="media-flyout">
-      <div className="lb-stage mb-3" data-playing={playing}>
-        {media.thumbnail && <img src={media.thumbnail} alt="" aria-hidden className="lb-stage-glow" draggable={false} />}
-        <span aria-hidden className="lb-stage-disc" />
-        <div key={media.title} className="lb-stage-cover" style={{ background: "var(--lb-card-hover)" }}>
-          {media.thumbnail ? <img src={media.thumbnail} alt="" className="h-full w-full object-cover" draggable={false} /> : <Music size={48} className="lb-muted" />}
+      <div className="dfx-player" data-playing={playing}>
+        {media.thumbnail && <img src={media.thumbnail} alt="" aria-hidden className="dfx-player-bg" draggable={false} />}
+        <div key={media.title} className="dfx-player-cover">
+          {media.thumbnail ? <img src={media.thumbnail} alt="" draggable={false} /> : <Music size={56} className="lb-muted" />}
         </div>
+        <span className="dfx-chip"><PlatformBadge media={media} size={18} withName /></span>
       </div>
-      <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold">
-        <PlatformBadge media={media} size={18} withName />
+      <div className="mt-3 flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[15px] font-bold">{media.title}</div>
+          <div className="truncate text-[12px] lb-muted">{secondLine}</div>
+        </div>
         <Bars playing={playing} />
       </div>
-      <div className="truncate font-semibold">{media.title}</div>
-      <div className="mb-3 truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{secondLine}</div>
+      <div className="relative mb-2 h-5">{open && media.canSeek && media.durationMs > 0 && <SeekBar media={media} onError={setError} />}</div>
       <div dir="ltr" className="flex items-center justify-center gap-4">
         <button className="lb-icon-btn lb-focus h-9 w-9" disabled={!media.canPrevious} onClick={() => run("previous")} aria-label={t("common.previous")}>
           <SkipBack size={18} fill="currentColor" />
@@ -539,10 +541,11 @@ export function MediaController({ span }: WidgetProps) {
   return (
     <>
     <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} cardRef={cardRef} padded={false} className="lb-np cursor-pointer ps-1 pe-1.5">
-      <div className={`flex h-full w-full items-center gap-2${aboveSeek}`}>
-        <span className="relative flex h-full shrink-0 items-center">
+      {media.thumbnail && <img src={media.thumbnail} alt="" aria-hidden className="dfx-np-bg" draggable={false} />}
+      <div className={`relative flex h-full w-full items-center gap-2.5${aboveSeek}`}>
+        <span className="dfx-np-art relative flex h-full shrink-0 items-center">
           {art}
-          <span className="lb-np-badge"><PlatformBadge media={media} size={12} /></span>
+          <span className="lb-np-badge"><PlatformBadge media={media} size={14} /></span>
         </span>
         {meta}
         {transport}

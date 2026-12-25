@@ -353,11 +353,56 @@ fn save_pins(state: &AppState, pins: Vec<apps_enum::Pin>) -> Result<(), String> 
     Ok(())
 }
 
+/// One app pinned in the Start menu, kept apart from the app bar's pins.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct StartPin {
+    pub path: String,
+    pub name: String,
+}
+
+fn save_start_pins(state: &AppState, pins: &[StartPin]) -> Result<(), String> {
+    let json = serde_json::to_string(pins).map_err(|e| e.to_string())?;
+    state.db.kv_set("start_pins", &json).map_err(|e| e.to_string())
+}
+
+/// The Start menu's own list. The first time, it starts as a copy of the bar's pins (the menu used to show
+/// those), so nothing disappears after the update. Call it before changing the bar's pins.
+fn start_pins(state: &AppState) -> Vec<StartPin> {
+    if let Some(json) = state.db.kv_get("start_pins") {
+        return serde_json::from_str(&json).unwrap_or_default();
+    }
+    let pins: Vec<StartPin> = apps_enum::pins().into_iter().map(|p| StartPin { path: p.target, name: p.name }).collect();
+    let _ = save_start_pins(state, &pins);
+    pins
+}
+
+#[tauri::command]
+pub fn list_start_pins(state: State<'_, AppState>) -> Vec<StartPin> {
+    start_pins(&state)
+}
+
+#[tauri::command]
+pub fn pin_start(state: State<'_, AppState>, path: String, name: String) -> Result<(), String> {
+    let mut pins = start_pins(&state);
+    if !pins.iter().any(|p| p.path.eq_ignore_ascii_case(&path)) {
+        pins.push(StartPin { path, name });
+    }
+    save_start_pins(&state, &pins)
+}
+
+#[tauri::command]
+pub fn unpin_start(state: State<'_, AppState>, path: String) -> Result<(), String> {
+    let mut pins = start_pins(&state);
+    pins.retain(|p| !p.path.eq_ignore_ascii_case(&path));
+    save_start_pins(&state, &pins)
+}
+
 /// Appends to the Dotflex pin list (dock order = list order); no-op if already pinned.
 #[tauri::command]
 pub async fn pin_app(state: State<'_, AppState>, target: String, name: String, icon_key: String) -> Result<(), String> {
     let lookup = target.clone();
     let exe = blocking(move || Ok(apps_enum::target_exe(&lookup))).await?;
+    start_pins(&state); // copy the old shared list before the bar changes
     let mut pins = apps_enum::pins();
     let same = |p: &apps_enum::Pin| {
         p.target.eq_ignore_ascii_case(&target)
@@ -405,6 +450,7 @@ pub fn shelf_drag(state: State<'_, AppState>, path: String) -> Result<(), String
 
 #[tauri::command]
 pub fn unpin_app(state: State<'_, AppState>, target: String) -> Result<(), String> {
+    start_pins(&state);
     let mut pins = apps_enum::pins();
     // With its older versions, hidden behind it in the list: another icon of the app must not take its place.
     let exe = pins.iter().find(|p| p.target == target).and_then(|p| p.exe.clone());

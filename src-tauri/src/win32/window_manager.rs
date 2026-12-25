@@ -1674,6 +1674,8 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     }
                 }
                 let dock_hwnd = HWND(cached_hwnd as *mut core::ffi::c_void);
+                // Every tick: Windows re-shows its taskbar on its own.
+                taskbar::enforce_hidden();
 
                 if last_housekeeping.elapsed() >= HOUSEKEEPING_EVERY {
                     last_housekeeping = Instant::now();
@@ -1681,7 +1683,6 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     if dwm.step(super::compositor::compositor_window()) {
                         super::compositor::recover(&app);
                     }
-                    taskbar::enforce_hidden();
                     graphics::dxgi_capture::verify_affinity();
                     // A screen plugged in or out: add / drop its extra dock.
                     let count = app.available_monitors().map(|m| m.len()).unwrap_or(0);

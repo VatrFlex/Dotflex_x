@@ -471,6 +471,8 @@ export const fa: Dictionary = {
   "apps.pin": "سنجاق به Dotflex",
   "apps.addApp": "افزودن برنامه…",
   "apps.unpin": "برداشتن سنجاق از Dotflex",
+  "apps.pinStart": "سنجاق به منوی شروع",
+  "apps.unpinStart": "برداشتن از منوی شروع",
   "pomodoro.focus": "تمرکز {round}/4",
   "pomodoro.break": "استراحت",
   "pomodoro.focusDone": "تمرکز {round}/4 کامل شد",
