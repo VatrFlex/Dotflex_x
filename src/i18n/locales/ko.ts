@@ -352,6 +352,8 @@ export const ko: Dictionary = {
   "widget.cpu-temp.desc": "열 영역 온도",
   "widget.network.name": "네트워크",
   "widget.network.desc": "업로드 및 다운로드 속도",
+  "widget.internet.name": "인터넷",
+  "widget.internet.desc": "연결 상태, 속도, 통계",
   "widget.battery.name": "배터리",
   "widget.battery.desc": "충전량과 충전 상태",
   "widget.storage.name": "여유 공간",

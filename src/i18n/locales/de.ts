@@ -352,6 +352,8 @@ export const de: Dictionary = {
   "widget.cpu-temp.desc": "Temperatur der Thermalzone",
   "widget.network.name": "Netzwerk",
   "widget.network.desc": "Upload- und Download-Durchsatz",
+  "widget.internet.name": "Internet",
+  "widget.internet.desc": "Verbindungsstatus, Tempo und Statistik",
   "widget.battery.name": "Akku",
   "widget.battery.desc": "Ladestand und Ladezustand",
   "widget.storage.name": "Freier Speicher",

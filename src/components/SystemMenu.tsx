@@ -33,7 +33,7 @@ import {
   User,
   Wifi,
   WifiOff,
-  type LucideIcon,
+  type LucideIcon, Pin, PinOff,
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -68,8 +68,6 @@ const RADIUS = 24;
 const PAD = 14;
 const INNER = RADIUS - PAD;
 /** Width of the Start-style menu (the native-options list keeps the same card). */
-/** Pinned grid: 6 columns x 2 rows, like the Windows 11 Start menu. */
-const PINNED_MAX = 12;
 
 const SURFACE: CSSProperties = {
   borderRadius: RADIUS,
@@ -124,7 +122,7 @@ function AppCell({ name, iconKey, onClick, onContextMenu, active, testId }: { na
       onClick={onClick}
       onContextMenu={onContextMenu}
     >
-      <AppIcon iconKey={iconKey} size={30} />
+      <AppIcon iconKey={iconKey} size={34} />
       <span className="line-clamp-2 w-full text-center text-[11px] leading-tight">{name}</span>
     </button>
   );
@@ -476,7 +474,7 @@ export function BluetoothView({ radioOn, onBack, openPage, radio }: { radioOn: b
 }
 
 function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: { onClose: () => void; onChoosePhoto: () => void; availableHeight: number; menuWidth: number }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const settings = useSettings();
   const { state, toggle, busy, last } = useRadios();
   const [confirm, setConfirm] = useState<"restart" | "shutdown" | null>(null);
@@ -500,12 +498,20 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
     if (view === "main") searchRef.current?.focus({ preventScroll: true });
   }, [view]);
 
+  // Every pin, in its saved order (shared with the dock); the grid scrolls.
+  const loadPins = () => void ipc
+    .listApps()
+    .then((apps) => setPinned(apps.flatMap((a) => (a.pinnedPath ? [{ name: a.name, path: a.pinnedPath, iconKey: a.iconKey }] : []))))
+    .catch(() => undefined);
+  const pinError = (err: unknown) => void ipc.pushToast({ id: "start-pin", kind: "system", title: errorMessage(err) });
+  const isPinned = (path: string) => pinned.some((p) => p.path.toLowerCase() === path.toLowerCase());
+  const togglePin = (path: string, name: string) =>
+    void (isPinned(path) ? ipc.unpinApp(path) : ipc.pinApp(path, name, path)).then(loadPins, pinError);
+  // Windows' file dialog takes the focus and closes the menu; the pin still lands.
+  const addProgram = () => void ipc.pickProgram().then((path) => (path ? ipc.pinPaths([path]).then(loadPins) : undefined)).catch(pinError);
+
   useEffect(() => {
-    // Pins in their saved order (the dock lists them first), at most two rows.
-    void ipc
-      .listApps()
-      .then((apps) => setPinned(apps.flatMap((a) => (a.pinnedPath ? [{ name: a.name, path: a.pinnedPath, iconKey: a.iconKey }] : [])).slice(0, PINNED_MAX)))
-      .catch(() => undefined);
+    loadPins();
     void ipc.userDisplayName().then(setUserName).catch(() => undefined);
     void ipc.userAccountPicture().then(setWindowsPhoto).catch(() => undefined);
   }, []);
@@ -564,9 +570,6 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
     { kind: "shutdown", icon: Power },
   ];
 
-  if (view === "wifi") return <WifiView radioOn={wifi} onBack={() => setView("main")} openPage={settingsPage} />;
-  if (view === "bluetooth") return <BluetoothView radioOn={bluetooth} onBack={() => setView("main")} openPage={settingsPage} />;
-
   const launch = (path: string, admin = false) => {
     onClose();
     (admin && canElevate(path) ? ipc.launchAppAdmin(path) : ipc.launchApp(path)).catch((err) =>
@@ -586,11 +589,9 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
     },
   });
 
-  return (
-    <div role="dialog" aria-label={t("sysmenu.title")} data-testid="system-menu" className="lb-start-content relative flex flex-col" style={{ "--start-height": `${availableHeight}px` } as CSSProperties} data-compact={compact ? "" : undefined} data-search-only={searchOnly ? "" : undefined}>
-      <div className="lb-start-main"><div className="lb-start-controls">
-      {/* Search, as on Start: typing switches the grid to matching apps; Enter opens the first. */}
-      <label className="relative flex h-10 items-center gap-2.5 rounded-full px-4" onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setPasteMenu(true); }} onBlur={() => setPasteMenu(false)} style={{ background: "rgb(0 0 0 / 0.22)", boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.1)" }}>
+  // Always on top, across the whole menu (the Wi-Fi and Bluetooth lists too).
+  const searchBar = (
+      <label className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-full px-4" onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setPasteMenu(true); }} onBlur={() => setPasteMenu(false)} style={{ background: "rgb(0 0 0 / 0.22)", boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.1)" }}>
         <Search size={16} strokeWidth={2.2} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
         <input
           ref={searchRef}
@@ -603,6 +604,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
           style={{ color: "var(--lb-text)" }}
           onChange={(e) => {
             setQuery(e.target.value);
+            setView("main");
             if (appListRef.current) appListRef.current.scrollTop = 0;
           }}
           onKeyDown={(e) => {
@@ -628,7 +630,21 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
           } catch { searchRef.current?.focus(); }
         }}>Вставить</button>}
       </label>
+  );
 
+  if (view !== "main") return (
+    <div className="flex flex-col gap-2">
+      {searchBar}
+      {view === "wifi"
+        ? <WifiView radioOn={wifi} onBack={() => setView("main")} openPage={settingsPage} />
+        : <BluetoothView radioOn={bluetooth} onBack={() => setView("main")} openPage={settingsPage} />}
+    </div>
+  );
+
+  return (
+    <div role="dialog" aria-label={t("sysmenu.title")} data-testid="system-menu" className="lb-start-content relative flex flex-col" style={{ "--start-height": `${availableHeight}px` } as CSSProperties} data-compact={compact ? "" : undefined} data-search-only={searchOnly ? "" : undefined}>
+      {searchBar}
+      <div className="lb-start-main"><div className="lb-start-controls">
       {showPins && <><div className="flex items-baseline px-2 pb-1 pt-4">
         <span className="flex-1 text-[13px] font-semibold">{hits ? t("sysmenu.results") : t("sysmenu.pinned")}</span>
       </div>
@@ -636,6 +652,12 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
         {hits
           ? hits.map((hit, i) => <AppCell key={hit.path} testId="sysmenu-hit" name={hit.name} iconKey={hit.path} active={i === 0} {...cellProps(hit.path, hit.name)} />)
           : pinned.map((app) => <AppCell key={app.path} testId="sysmenu-pin" name={app.name} iconKey={app.iconKey} {...cellProps(app.path, app.name)} />)}
+        {!hits && (
+          <button data-testid="sysmenu-pin-add" type="button" className="lb-start-add lb-focus flex min-w-0 flex-col items-center gap-1.5 px-1 pb-1.5 pt-2.5" onClick={addProgram}>
+            <span className="flex h-[34px] w-[34px] items-center justify-center"><Plus size={20} strokeWidth={STROKE} /></span>
+            <span className="w-full truncate text-center text-[11px] leading-tight">{lang === "ru" ? "Добавить" : "Add"}</span>
+          </button>
+        )}
         {hits && !fresh && hits.length === 0 && [0, 1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden className="lb-search-ghost" style={{ animationDelay: `${i * 80}ms` }} />)}
         {(hits ? fresh && hits.length === 0 : pinned.length === 0) && (
           <div className="col-span-6 px-2 py-6 text-center text-[12px] lb-muted">{hits ? t("search.noResults") : t("sysmenu.noPins")}</div>
@@ -648,6 +670,9 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth }: 
           preferUp={false}
           onClose={() => setCellMenu(null)}
           items={[
+            isPinned(cellMenu.path)
+              ? { id: "unpin", label: t("apps.unpin"), icon: PinOff, onSelect: () => togglePin(cellMenu.path, cellMenu.name) }
+              : { id: "pin", label: t("apps.pin"), icon: Pin, onSelect: () => togglePin(cellMenu.path, cellMenu.name) },
             { id: "admin", label: t("apps.runAsAdmin"), icon: ShieldCheck, disabled: !canElevate(cellMenu.path), onSelect: () => launch(cellMenu.path, true) },
             uninstallItem(cellMenu.path, cellMenu.name, (message) => void ipc.pushToast({ id: `uninstall-${cellMenu.path}`, kind: "system", title: message }), onClose),
           ]}
@@ -813,7 +838,20 @@ export function WindowsButton() {
   // already brought the dock to the front, so the search box gets the caret). It flips the real open state, so a
   // menu closed by a click outside or Esc opens again on the next press. Windows Start never opens from a lone press.
   useEffect(() => (winKey ? acquireWinKey() : undefined), [winKey]);
-  useEffect(() => (winKey ? subscribe("winkey:press", () => { setMenu(null); setOpen((o) => !o); }) : undefined), [winKey]);
+  useEffect(() => (winKey ? subscribe("winkey:press", () => {
+    setMenu(null);
+    setOpen((o) => {
+      if (o) void ipc.winKeyReturn().catch(() => undefined);
+      return !o;
+    });
+  }) : undefined), [winKey]);
+  // Esc over a fullscreen app: the app gets the keyboard back (no-op otherwise).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") void ipc.winKeyReturn().catch(() => undefined); };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
 
   // Custom picture (right-click menu): a GIF / PNG / JPG / WebP stored like the Image Frame widget's
   // (`widget_media`, served by wgmedia://, settings keep only the file name). Square tile or a wide banner.

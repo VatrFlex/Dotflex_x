@@ -352,6 +352,8 @@ export const zh: Dictionary = {
   "widget.cpu-temp.desc": "热区温度",
   "widget.network.name": "网络",
   "widget.network.desc": "上传和下载速度",
+  "widget.internet.name": "网络",
+  "widget.internet.desc": "连接状态、速度和统计",
   "widget.battery.name": "电池",
   "widget.battery.desc": "电量和充电状态",
   "widget.storage.name": "可用空间",

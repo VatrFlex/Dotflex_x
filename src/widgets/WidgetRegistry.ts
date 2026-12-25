@@ -12,12 +12,14 @@ import {
   Search,
   Volume2,
   ChevronUp,
+  Globe,
   Images,
   Inbox,
 } from "lucide-react";
 import type { I18n } from "../i18n";
 import { smartFilter } from "../lib/smartSearch";
 import type { Capability, LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../types/dotflex";
+import { InternetWidget } from "./InternetWidget";
 import { MediaController } from "./MediaController";
 import { PinnedRunningApps } from "./PinnedRunningApps";
 import { BatteryWidget, CpuWidget, KeyboardLayoutWidget } from "./SystemWidgets";
@@ -69,6 +71,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "volume", name: "Volume", description: "System volume, mute and output device", category: "System", sizes: S12, defaultSize: "1x1", icon: Volume2, keywords: ["sound", "audio", "speaker", "mute", "son", "haut-parleur", "sourdine"], component: VolumeWidget },
   { id: "keyboard", name: "Keyboard Layout", description: "Active input language (ENG / FRA)", category: "System", sizes: S1, defaultSize: "1x1", icon: Keyboard, keywords: ["language", "input", "ime"], component: KeyboardLayoutWidget },
 
+  { id: "internet", name: "Internet", description: "Connection status, speed and statistics", category: "System", sizes: S12, defaultSize: "1x1", icon: Globe, keywords: ["network", "wifi", "ethernet", "speed", "ping", "интернет", "сеть"], component: InternetWidget },
   { id: "clock", name: "Clock", description: "Local time and date", category: "Utilities", sizes: S12, defaultSize: "1x1", icon: Clock, keywords: ["time", "date"], component: ClockWidget },
   { id: "search", name: "Search", description: "Search and launch installed apps, or open a URL", category: "Utilities", sizes: S123, defaultSize: "2x1", icon: Search, keywords: ["launcher", "start", "find"], component: SearchWidget },
   { id: "shelf", name: "File Shelf", description: "Drop files on it to keep them at hand, copy them out to paste anywhere", category: "Productivity", sizes: S12, defaultSize: "1x1", icon: Inbox, keywords: ["étagère", "drop", "glisser", "files", "fichiers", "yoink", "dropover"], component: ShelfWidget },

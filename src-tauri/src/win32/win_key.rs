@@ -9,7 +9,7 @@
 //! that key goes on, so every shortcut still works. Injected events (ours included) are never looked at.
 //! Start keeps working whenever the hook is absent or steps aside: setting off, no Start button / Search widget on
 //! the dock (the dock decides, `set_win_key_search`), app quit (unhooked at exit, and Windows drops LL hooks with
-//! the process), the dock hidden behind a fullscreen app, or an elevated foreground window (UIPI would drop the
+//! the process), or an elevated foreground window (UIPI would drop the
 //! replayed Win press there). Ctrl+Alt+Shift+R and the tray menu stay the escapes if the dock stops answering.
 //!
 //! **The hook lives in a helper process** (`dotflex.exe --dotflex-winkey`, no window, exits with Dotflex): Windows
@@ -128,6 +128,8 @@ static WIN_USED: AtomicBool = AtomicBool::new(false);
 const VK_Q: u32 = 0x51;
 static DOCK: AtomicIsize = AtomicIsize::new(0);
 static APP: OnceCell<AppHandle> = OnceCell::new();
+/// Dock process: the fullscreen app the menu was opened over, given the keyboard back when the menu closes.
+static RETURN_TO: AtomicIsize = AtomicIsize::new(0);
 /// Dock process: lone Win presses handed to the dock page (`winkey:press` carries the number), and the last it answered.
 static PRESSES: AtomicU64 = AtomicU64::new(0);
 static ANSWERED: AtomicU64 = AtomicU64::new(0);
@@ -302,16 +304,16 @@ unsafe extern "system" fn keyboard_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LR
     unsafe { CallNextHookEx(None, code, wp, lp) }
 }
 
-/// Not over a fullscreen app (the dock is hidden there, `SW_HIDE`: Start as usual), and only when our replayed
+/// Also over a fullscreen app (the dock is hidden there, `open_search` brings it back), but only when our replayed
 /// Win press can reach the foreground window (UIPI drops input into an elevated one).
 fn can_take_over() -> bool {
     let dock = HWND(DOCK.load(Ordering::SeqCst) as *mut core::ffi::c_void);
-    unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(dock) }.as_bool()
+    unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(dock)) }.as_bool()
         && !native_start_open()
         && foreground_accepts_input()
 }
 
-/// Windows' own Start (opened by a Win press over a fullscreen app, which also brings the dock back) is in front:
+/// Windows' own Start (opened by Ctrl+Esc or by clicking its button) is in front:
 /// that press belongs to Windows, which closes Start, so both menus never show at once.
 fn native_start_open() -> bool {
     use windows::Win32::Foundation::CloseHandle;
@@ -418,8 +420,10 @@ pub fn take_foreground(hwnd: HWND) {
 /// and its menu toggles.
 fn open_search() {
     let dock = DOCK.load(Ordering::SeqCst);
-    if dock != 0 {
-        take_foreground(HWND(dock as *mut core::ffi::c_void));
+    if dock != 0 && !bring_dock_forward(HWND(dock as *mut core::ffi::c_void)) {
+        // Windows would not give the hidden dock the foreground: its own Start beats a press that does nothing.
+        send(&[(VK_CONTROL, 0, false, false), (VK_ESCAPE, 0, false, false), (VK_ESCAPE, 0, true, false), (VK_CONTROL, 0, true, false)]);
+        return;
     }
     let Some(app) = APP.get() else { return };
     let press = PRESSES.fetch_add(1, Ordering::SeqCst) + 1;
@@ -432,6 +436,50 @@ fn open_search() {
         super::exit_log("the dock did not answer the Windows key: Start handed back to Windows");
         set_enabled(app, None);
         send(&[(VK_CONTROL, 0, false, false), (VK_ESCAPE, 0, false, false), (VK_ESCAPE, 0, true, false), (VK_CONTROL, 0, true, false)]);
+    }
+}
+
+/// Give the dock the keyboard, showing it first when a fullscreen app had it hidden. The fullscreen watcher then
+/// sees our own process in front and keeps the dock up. False: it stayed hidden behind the app.
+fn bring_dock_forward(dock: HWND) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, HWND_TOPMOST, IsWindowVisible, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SetWindowPos, ShowWindow,
+    };
+    let hidden = !unsafe { IsWindowVisible(dock) }.as_bool();
+    if hidden {
+        let app = unsafe { GetForegroundWindow() };
+        RETURN_TO.store(app.0 as isize, Ordering::SeqCst);
+        unsafe {
+            let _ = ShowWindow(dock, SW_SHOWNOACTIVATE);
+            let _ = SetWindowPos(dock, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+    // Opened from somewhere else: an app remembered for an earlier menu is stale.
+    if !hidden && unsafe { GetForegroundWindow() } != dock {
+        RETURN_TO.store(0, Ordering::SeqCst);
+    }
+    take_foreground(dock);
+    if hidden && unsafe { GetForegroundWindow() } != dock {
+        RETURN_TO.store(0, Ordering::SeqCst);
+        unsafe {
+            let _ = ShowWindow(dock, SW_HIDE);
+        }
+        return false;
+    }
+    true
+}
+
+/// The menu was dismissed (Win again or Esc): hand the keyboard back to the fullscreen app it covered. Not after
+/// a click elsewhere or an app launch, where something else already has, or is about to take, the foreground.
+pub fn return_to_app() {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+    let app = RETURN_TO.swap(0, Ordering::SeqCst);
+    let dock = DOCK.load(Ordering::SeqCst);
+    if app != 0 && unsafe { GetForegroundWindow() }.0 as isize == dock {
+        unsafe {
+            let _ = SetForegroundWindow(HWND(app as *mut core::ffi::c_void));
+        }
     }
 }
 

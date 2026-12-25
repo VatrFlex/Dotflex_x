@@ -352,6 +352,8 @@ export const ar: Dictionary = {
   "widget.cpu-temp.desc": "درجة حرارة المنطقة الحرارية",
   "widget.network.name": "الشبكة",
   "widget.network.desc": "سرعة الرفع والتنزيل",
+  "widget.internet.name": "الإنترنت",
+  "widget.internet.desc": "حالة الاتصال والسرعة والإحصاءات",
   "widget.battery.name": "البطارية",
   "widget.battery.desc": "مستوى الشحن وحالة الشحن",
   "widget.storage.name": "المساحة الحرة",

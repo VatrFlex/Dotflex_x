@@ -352,6 +352,8 @@ export const tr: Dictionary = {
   "widget.cpu-temp.desc": "Termal bölge sıcaklığı",
   "widget.network.name": "Ağ",
   "widget.network.desc": "Yükleme ve indirme hızı",
+  "widget.internet.name": "İnternet",
+  "widget.internet.desc": "Bağlantı durumu, hız ve istatistikler",
   "widget.battery.name": "Pil",
   "widget.battery.desc": "Şarj düzeyi ve şarj durumu",
   "widget.storage.name": "Boş alan",

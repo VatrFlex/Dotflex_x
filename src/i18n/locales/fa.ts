@@ -352,6 +352,8 @@ export const fa: Dictionary = {
   "widget.cpu-temp.desc": "دمای ناحیه حرارتی",
   "widget.network.name": "شبکه",
   "widget.network.desc": "سرعت آپلود و دانلود",
+  "widget.internet.name": "اینترنت",
+  "widget.internet.desc": "وضعیت اتصال، سرعت و آمار",
   "widget.battery.name": "باتری",
   "widget.battery.desc": "سطح شارژ و وضعیت شارژ",
   "widget.storage.name": "فضای آزاد",

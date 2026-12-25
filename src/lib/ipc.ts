@@ -93,6 +93,8 @@ export const ipc = {
   setWinKeySearch: (enabled: boolean) => invoke<void>("set_win_key_search", { enabled }),
   /** The page handled lone Windows key press `press`: without it the backend gives the key back to Windows. */
   winKeyAck: (press: number) => invoke<void>("winkey_ack", { press }),
+  winKeyReturn: () => invoke<void>("winkey_return"),
+  internetStats: (ping: boolean) => invoke<{ online: boolean; rxBytes: number; txBytes: number; pingMs: number | null }>("internet_stats", { ping }),
   launchApp: (path: string) => invoke<void>("launch_app", { path }),
   /** « Nouvelle fenêtre »: starts the app again (a browser with its new-window switch), never focuses the open one. */
   launchNewWindow: (path: string) => invoke<void>("launch_new_window", { path }),

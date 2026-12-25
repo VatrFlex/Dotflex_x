@@ -352,6 +352,8 @@ export const it: Dictionary = {
   "widget.cpu-temp.desc": "Temperatura della zona termica",
   "widget.network.name": "Rete",
   "widget.network.desc": "Velocità di upload e download",
+  "widget.internet.name": "Internet",
+  "widget.internet.desc": "Stato, velocità e statistiche della connessione",
   "widget.battery.name": "Batteria",
   "widget.battery.desc": "Livello e stato di carica",
   "widget.storage.name": "Spazio libero",

@@ -352,6 +352,8 @@ export const ru: Dictionary = {
   "widget.cpu-temp.desc": "Температура тепловой зоны",
   "widget.network.name": "Сеть",
   "widget.network.desc": "Скорость отдачи и загрузки",
+  "widget.internet.name": "Интернет",
+  "widget.internet.desc": "Подключение, скорость и статистика",
   "widget.battery.name": "Батарея",
   "widget.battery.desc": "Уровень и состояние заряда",
   "widget.storage.name": "Свободное место",

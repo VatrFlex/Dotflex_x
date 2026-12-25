@@ -352,6 +352,8 @@ export const nl: Dictionary = {
   "widget.cpu-temp.desc": "Temperatuur van de thermische zone",
   "widget.network.name": "Netwerk",
   "widget.network.desc": "Upload- en downloadsnelheid",
+  "widget.internet.name": "Internet",
+  "widget.internet.desc": "Verbindingsstatus, snelheid en statistieken",
   "widget.battery.name": "Batterij",
   "widget.battery.desc": "Laadniveau en laadstatus",
   "widget.storage.name": "Vrije opslag",

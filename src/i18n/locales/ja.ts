@@ -352,6 +352,8 @@ export const ja: Dictionary = {
   "widget.cpu-temp.desc": "サーマルゾーンの温度",
   "widget.network.name": "ネットワーク",
   "widget.network.desc": "アップロードとダウンロードの速度",
+  "widget.internet.name": "インターネット",
+  "widget.internet.desc": "接続状態、速度、統計",
   "widget.battery.name": "バッテリー",
   "widget.battery.desc": "残量と充電状態",
   "widget.storage.name": "空き容量",

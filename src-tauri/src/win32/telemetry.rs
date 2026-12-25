@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use windows::Devices::Radios::{Radio, RadioAccessStatus, RadioKind, RadioState};
-use windows::Networking::Connectivity::NetworkInformation;
+use windows::Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation};
 use windows::Networking::NetworkOperators::{
     NetworkOperatorTetheringManager, TetheringOperationStatus, TetheringOperationalState,
 };
@@ -156,6 +156,35 @@ pub fn network_connection() -> (&'static str, Option<String>) {
     let mut index = 0u32;
     let best = (unsafe { GetBestInterface(dest, &mut index) } == 0).then_some(index);
     classify(best, &adapters())
+}
+
+/// What the Internet widget's flyout shows beyond the 1 Hz sample.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InternetStats {
+    /// Windows' own verdict (no traffic of ours): the current connection reaches the internet.
+    pub online: bool,
+    /// Bytes through the physical adapters that are up, as counted by Windows.
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+    /// Time to open a TCP connection to a public server; `None`: no answer within 1.5 s.
+    pub ping_ms: Option<u32>,
+}
+
+/// `ping`: open (and at once close) a connection to Cloudflare's 1.1.1.1:443, no data sent. The UI asks for it
+/// only while the flyout is open.
+pub fn internet_stats(ping: bool) -> InternetStats {
+    let online = NetworkInformation::GetInternetConnectionProfile()
+        .and_then(|p| p.GetNetworkConnectivityLevel())
+        .is_ok_and(|level| level == NetworkConnectivityLevel::InternetAccess);
+    let (rx_bytes, tx_bytes) = NetMeter::totals().unwrap_or_default();
+    let server = std::net::SocketAddr::from(([1, 1, 1, 1], 443));
+    let start = Instant::now();
+    let ping_ms = ping
+        .then(|| std::net::TcpStream::connect_timeout(&server, Duration::from_millis(1500)).ok())
+        .flatten()
+        .map(|_| start.elapsed().as_millis() as u32);
+    InternetStats { online, rx_bytes, tx_bytes, ping_ms }
 }
 
 fn ft_to_u64(ft: FILETIME) -> u64 {

@@ -1086,6 +1086,17 @@ pub fn media_frame_delete(name: String) {
 // Quick settings lists, virtual desktops, window / task actions
 // ---------------------------------------------------------------------------------------------
 
+/// The Start menu was dismissed with Win or Esc.
+#[tauri::command]
+pub fn winkey_return() {
+    crate::win32::win_key::return_to_app();
+}
+
+#[tauri::command]
+pub async fn internet_stats(ping: bool) -> Result<crate::win32::telemetry::InternetStats, String> {
+    blocking(move || Ok(telemetry::internet_stats(ping))).await
+}
+
 /// Err("location") when Windows withholds SSIDs from desktop apps (24H2+ location privacy).
 #[tauri::command]
 pub async fn wifi_networks(rescan: bool) -> Result<Vec<crate::win32::wifi::WifiNetwork>, String> {

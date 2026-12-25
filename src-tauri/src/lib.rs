@@ -247,6 +247,8 @@ pub fn run() {
             commands::close_app_window,
             commands::set_win_key_search,
             commands::winkey_ack,
+            commands::winkey_return,
+            commands::internet_stats,
             commands::check_update,
             commands::install_update,
             commands::keyboard_layouts,
