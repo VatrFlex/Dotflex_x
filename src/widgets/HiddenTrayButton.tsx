@@ -232,6 +232,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
         {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
       </button>
       <Popover suppressNativeContextMenu anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">
+        <span className="dfx-shine" aria-hidden />
         <div data-testid="tray-panel" className="relative">
           {list.length > 0 ? (
             <div

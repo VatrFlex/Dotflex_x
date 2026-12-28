@@ -4,6 +4,7 @@
 // automations and advanced. With « Ambiance Musique » on, the window takes the playing cover's
 // colours like the dock does.
 
+import { SpaceHelmet } from "./SpaceHelmet";
 import { StartSoundGlyph } from "./StartSoundGlyph";
 import { DotflexFace } from "./DotflexFace";
 import {
@@ -1013,7 +1014,7 @@ export function SettingsModal() {
           className="lgs-glass lgs-side relative m-3 flex w-[228px] shrink-0 flex-col gap-3 rounded-[20px] p-3"
         >
           <div data-tauri-drag-region className="flex items-center gap-2 px-1 pt-0.5">
-            <span className="dfx-mark"><DotflexFace /></span>
+            <SpaceHelmet className="h-9 w-9 shrink-0" />
             <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Dotflex</span>
             {version && (
               <span

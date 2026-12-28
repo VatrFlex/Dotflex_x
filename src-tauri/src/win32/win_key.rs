@@ -358,11 +358,18 @@ fn is_start_window(window: HWND) -> bool {
 fn close_native_start(window: isize) {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
     let window = HWND(window as *mut core::ffi::c_void);
-    for _ in 0..3 {
+    let mut sent = false;
+    for _ in 0..4 {
         std::thread::sleep(std::time::Duration::from_millis(40));
         if unsafe { GetForegroundWindow() } != window {
+            // The person wanted a Start menu: now that Windows' one is gone, open ours.
+            if sent {
+                let tid = TARGET_THREAD.load(Ordering::SeqCst);
+                let _ = unsafe { PostThreadMessageW(tid, WM_OPEN_SEARCH, WPARAM(0), LPARAM(0)) };
+            }
             return;
         }
+        sent = true;
         send(&[(VK_ESCAPE, 0, false, false), (VK_ESCAPE, 0, true, false)]);
     }
 }
@@ -530,7 +537,8 @@ fn claim_foreground(dock: HWND) -> bool {
             // Never attach to a hung window: its queue would stall ours.
             let other = if front.0.is_null() || IsHungAppWindow(front).as_bool() { 0 } else { GetWindowThreadProcessId(front, None) };
             let attached = other != 0 && other != me && AttachThreadInput(me, other, true).as_bool();
-            send(&[(VK_MASK, 0, false, false), (VK_MASK, 0, true, false)]);
+            // A tap of Alt lifts Windows' foreground lock; the mask key in between keeps it from opening a menu bar.
+            send(&[(0x12, 0, false, false), (VK_MASK, 0, false, false), (VK_MASK, 0, true, false), (0x12, 0, true, false)]);
             let _ = BringWindowToTop(dock);
             let _ = SetForegroundWindow(dock);
             if attached {

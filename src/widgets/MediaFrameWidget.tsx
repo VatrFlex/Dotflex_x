@@ -138,14 +138,14 @@ export function MediaFrameWidget({ instance, preview }: WidgetProps) {
     <input ref={fileRef} type="file" accept="image/gif,image/png,image/jpeg,image/webp" className="hidden"
       onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
     <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={260} testId="frame-flyout">
+      <span className="dfx-shine" aria-hidden />
       <div className="mb-2 font-semibold">{t("widget.media-frame.name")}</div>
-      <button className="lb-icon-btn lb-focus mb-2 flex h-8 w-full items-center justify-center gap-1.5 font-semibold"
-        style={{ background: "var(--lb-accent)", color: "#fff" }} disabled={busy} onClick={() => fileRef.current?.click()}>
-        <Upload size={13} /> {busy ? t("common.loading") : t("frame.choose")}
+      <button type="button" className="dfx-drop lb-focus" disabled={busy} onClick={() => fileRef.current?.click()}>
+        {url ? <img src={url} alt="" draggable={false} /> : <ImagePlus size={30} className="lb-muted" />}
+        <span><Upload size={13} /> {busy ? t("common.loading") : t("frame.choose")}</span>
       </button>
-      {error && <div className="mb-2 text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
-      {config.source && <button className="lb-icon-btn lb-focus flex h-7 w-full items-center justify-center gap-1.5 text-[12px]"
-        style={{ color: "var(--lb-red)" }} onClick={remove}><Trash2 size={12} /> {t("frame.remove")}</button>}
+      {error && <div className="mt-2 text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+      {config.source && <button type="button" className="dfx-remove lb-focus" onClick={remove}><Trash2 size={12} /> {t("frame.remove")}</button>}
     </Popover>
   </>;
 }

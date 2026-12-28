@@ -784,7 +784,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth, on
         })}
       </div>
       {editTiles && (
-        <div className="dfx-edit mt-2 flex flex-wrap justify-center gap-1" onContextMenu={(e) => { e.preventDefault(); setEditTiles(false); }}>
+        <div className="dfx-edit dfx-fx mt-2 flex flex-wrap justify-center gap-1" onContextMenu={(e) => { e.preventDefault(); setEditTiles(false); }}>
           {ALL_TILES.map((x, n) => {
             const on = tiles.includes(x.id);
             return <button key={x.id} type="button" aria-pressed={on} className="dfx-pill lb-focus" style={{ animationDelay: `${n * 25}ms` }}

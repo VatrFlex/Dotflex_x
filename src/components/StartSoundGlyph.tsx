@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SpaceHelmet } from "./SpaceHelmet";
 import { subscribePulse } from "../lib/pulse";
 
 /** The Start mark: a still X_X; pressing the button shows ^_^ and « NYA <3 » for a moment. */
@@ -35,23 +36,8 @@ export function StartSoundGlyph() {
   }, []);
   return (
     <>
-    {/* Space theme: our own robot; X's run across its screen while sound plays. */}
-    <svg viewBox="0 0 60 60" aria-hidden="true" className="dfx-bot pointer-events-none h-full w-full overflow-visible" data-singing={singing} data-happy={happy}>
-      <g className="dfx-bot-head">
-        <path d="M17 12 11 4M43 12 49 4" stroke="#aeb8d8" strokeWidth="2.5" />
-        <circle className="dfx-bot-star" cx="11" cy="4" r="3.2" fill="#7df9ff" /><circle className="dfx-bot-star" cx="49" cy="4" r="3.2" fill="#ff7ad9" />
-        <path d="M16 11H44L56 23V45L46 55H14L4 45V23Z" fill="#c9d1e8" stroke="#6b7398" strokeWidth="2" />
-        <rect x="9" y="21" width="42" height="21" rx="7" fill="#070a18" />
-        <svg x="11" y="23" width="38" height="17" viewBox="0 0 38 17" overflow="hidden">
-          {happy ? <path d="M6 11 11 5 16 11M22 11 27 5 32 11" fill="none" stroke="#7df9ff" strokeWidth="2.6" /> : singing ? (
-            <g className="dfx-bot-run" stroke="#7df9ff" strokeWidth="2.2">
-              {[-3, -2, -1, 0, 1, 2].map((i) => <path key={i} d={`M${i * 13 + 5} 4l8 9m0-9l-8 9`} />)}
-            </g>
-          ) : <path d="M7 4l8 9m0-9l-8 9M23 4l8 9m0-9l-8 9" stroke="#7df9ff" strokeWidth="2.6" />}
-        </svg>
-        <path d="M23 46v5M30 46v5M37 46v5" stroke="#6b7398" strokeWidth="2.5" />
-      </g>
-    </svg>
+    {/* Space theme: the helmet. */}
+    <SpaceHelmet singing={singing} happy={happy} className="dfx-bot h-full w-full" />
     <svg ref={root} viewBox="0 0 60 60" aria-hidden="true" className="dfx-mark-xx pointer-events-none block h-full w-full overflow-visible" style={{ color: "var(--lb-text)" }}>
       {happy ? (
         <>
