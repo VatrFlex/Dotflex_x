@@ -261,7 +261,7 @@ export function DockContainer() {
   // « Effet de bulle »: solid themes also run the shader (over a flat colour) so their capsule can swell.
   const bulgeOn = settings?.glassBulge !== false && !mediaPlaying;
   // Fully transparent: no shader at all (it would paint a capsule), so no capture and no bulge either.
-  const glass = !clear && theme.id !== "transparent" && (theme.usesGlassShader || bulgeOn);
+  const glass = !clear && theme.id !== "transparent" && theme.id !== "space" && theme.id !== "blood" && (theme.usesGlassShader || bulgeOn);
   // Extra docks paint the theme's surface unless « Verre liquide sur tous les écrans » gives them their own capture.
   // Snapshot mode (« Visible dans les captures ») has none for them (extra_loop): waiting for a frame left them on the
   // CSS fallback, without the shader and its bulge.

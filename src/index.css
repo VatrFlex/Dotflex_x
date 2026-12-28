@@ -2399,23 +2399,21 @@ html[data-eco="true"] .lb-frame-preset {
 /* The bar's glass layers can cover its background, so its stars are drawn as a layer of their own. */
 [data-theme="space"] .lb-pill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .8; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='96'%3E%3Ccircle cx='40' cy='12' r='0.6' fill='%23fff' opacity='0.7'/%3E%3Ccircle cx='50' cy='37' r='0.5' fill='%23fff' opacity='1'/%3E%3Ccircle cx='213' cy='66' r='0.6' fill='%237df9ff' opacity='0.7'/%3E%3Ccircle cx='157' cy='11' r='0.5' fill='%237df9ff' opacity='1'/%3E%3Ccircle cx='196' cy='69' r='0.7' fill='%23fff' opacity='0.9'/%3E%3Ccircle cx='158' cy='66' r='1' fill='%237df9ff' opacity='0.7'/%3E%3Ccircle cx='120' cy='53' r='1.4' fill='%23fff' opacity='0.7'/%3E%3Ccircle cx='202' cy='15' r='1' fill='%23fff' opacity='0.7'/%3E%3Ccircle cx='38' cy='71' r='0.5' fill='%237df9ff' opacity='0.9'/%3E%3Ccircle cx='212' cy='70' r='0.5' fill='%23cfe0ff' opacity='0.5'/%3E%3Ccircle cx='179' cy='37' r='0.8' fill='%237df9ff' opacity='1'/%3E%3Ccircle cx='138' cy='49' r='1' fill='%237df9ff' opacity='0.9'/%3E%3Ccircle cx='136' cy='67' r='0.5' fill='%23ffd9f2' opacity='0.7'/%3E%3Ccircle cx='182' cy='55' r='0.7' fill='%23ffd9f2' opacity='0.7'/%3E%3Ccircle cx='120' cy='47' r='0.6' fill='%237df9ff' opacity='0.5'/%3E%3Ccircle cx='131' cy='33' r='1.4' fill='%237df9ff' opacity='0.9'/%3E%3Ccircle cx='20' cy='87' r='0.6' fill='%23ffd9f2' opacity='0.5'/%3E%3Ccircle cx='158' cy='26' r='0.6' fill='%23ffd9f2' opacity='0.7'/%3E%3Ccircle cx='89' cy='90' r='0.7' fill='%237df9ff' opacity='1'/%3E%3Ccircle cx='157' cy='2' r='0.6' fill='%23fff' opacity='0.7'/%3E%3C/svg%3E"); background-size: 240px 96px; }
 
-/* Blood Moon theme. */
-.dfx-blood-card { position: relative; display: block; width: 100%; aspect-ratio: 956 / 73; margin-bottom: 10px; padding: 0; border: none; border-radius: 16px; overflow: hidden; background: #000; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s; }
-.dfx-blood-card img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dfx-blood-card:hover { scale: 1.02; box-shadow: 0 0 18px #ff1f6b88; }
-.dfx-blood-card[aria-pressed="true"] { box-shadow: 0 0 0 2px #ff2d75, 0 0 20px #ff1f6baa; }
-.dfx-blood-blink { clip-path: inset(0 55% 0 0); opacity: 0; animation: dfx-blink 4.2s infinite; }
-.dfx-blood-rest { clip-path: inset(0 0 0 80%); }
-.dfx-blood-card:active .dfx-blood-rest { visibility: hidden; }
-/* Sits on the heart of the picture and beats. */
-.dfx-blood-heart { position: absolute; left: 97.2%; top: 26%; width: 2.8%; fill: #ff2d75; background: #000; animation: dfx-beat 1.1s ease-in-out infinite; }
-[data-theme="blood"] .lb-pill { background: linear-gradient(rgb(10 0 4 / .35), rgb(10 0 4 / .35)), url("/blood-bar.jpg") 50% 48% / cover !important; box-shadow: inset 0 0 0 1px #ff2d75, 0 0 14px #ff1f6b66; animation: dfx-moon 4s ease-in-out infinite alternate; }
-[data-theme="blood"] .lb-pill .lb-card { background: rgb(14 0 6 / .55) !important; }
+/* Zero Two theme: eyes at the start of the bar, chibi at its end. Both pictures stay put. */
+.dfx-zero-card { display: inline-flex; margin-inline-end: 10px; vertical-align: top; background: #2a0714; }
+.dfx-zero-card img { width: 96px; height: 96px; margin-bottom: 4px; border-radius: 16px; object-fit: cover; }
+.dfx-zero-card[aria-pressed="true"] { box-shadow: 0 0 0 2px #ff2d75, 0 0 18px #ff1f6b; }
+.dfx-space-card { vertical-align: top; }
+.dfx-space-card:not(.dfx-zero-card) { display: inline-flex; }
+[data-theme="blood"] .lb-pill { background: url("/blood-eyes.gif") left center / auto 100% no-repeat, url("/blood-chibi.gif") right center / auto 100% no-repeat, #0f0206 !important; box-shadow: inset 0 0 0 1px #ff2d75, 0 0 14px #ff1f6b66; }
+[data-theme="blood"] .lb-pill .lb-card { background: rgb(14 0 6 / .35) !important; }
 [data-theme="blood"] :is(.lb-menu, [data-start-menu-card]) { background: linear-gradient(rgb(12 0 5 / .78), rgb(12 0 5 / .9)), url("/blood-bar.jpg") 50% 30% / cover !important; }
+.dfx-zero-start { display: none; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; pointer-events: none; }
+[data-theme="blood"] .dfx-zero-start { display: block; }
+[data-theme="blood"] .dfx-mark-xx { display: none; }
 /* Falling petals. */
 [data-theme="blood"] .lb-pill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background-image: radial-gradient(5px 3px at 30px 20px, #ff6fa0 60%, transparent), radial-gradient(4px 3px at 140px 55px, #ff2d75 60%, transparent), radial-gradient(3px 2px at 210px 10px, #ffa0c0 60%, transparent); background-size: 260px 80px; animation: dfx-petals 9s linear infinite; }
-@keyframes dfx-blink { 0%, 94%, 100% { opacity: 0; } 95%, 98% { opacity: 1; } }
 @keyframes dfx-beat { 30% { scale: 1.3; } 45% { scale: 1; } 60% { scale: 1.18; } }
 @keyframes dfx-moon { to { box-shadow: inset 0 0 0 1px #ff6fa0, 0 0 24px #ff1f6baa; } }
 @keyframes dfx-petals { to { background-position: 260px 160px; } }
-@media (prefers-reduced-motion: reduce) { .dfx-blood-blink, .dfx-blood-heart, [data-theme="blood"] .lb-pill, [data-theme="blood"] .lb-pill::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { [data-theme="blood"] .lb-pill::after { animation: none; } }

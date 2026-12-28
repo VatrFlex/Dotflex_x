@@ -38,6 +38,7 @@ export function StartSoundGlyph() {
     <>
     {/* Space theme: the helmet. */}
     <SpaceHelmet singing={singing} happy={happy} className="dfx-bot h-full w-full" />
+    <img src="/blood-start.jpg" alt="" draggable={false} className="dfx-zero-start" />
     <svg ref={root} viewBox="0 0 60 60" aria-hidden="true" className="dfx-mark-xx pointer-events-none block h-full w-full overflow-visible" style={{ color: "var(--lb-text)" }}>
       {happy ? (
         <>
