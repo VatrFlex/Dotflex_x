@@ -31,6 +31,8 @@ function matte(id: ThemeId, tile: string, light: boolean): ThemeTokens {
 
 export const THEMES: Record<ThemeId, ThemeTokens> = {
   custom: matte("custom", "#48546a", false),
+  // Exclusive: the person's own red moon art.
+  blood: { ...matte("blood", "#2a0714", false), surface: "#0b0105" },
   // Exclusive: a starry sky (index.css draws the stars).
   space: { ...matte("space", "#141838", false), surface: "#080a1c" },
   // iOS Liquid Glass (default): the shader refracts the live desktop through a curved, clear lens.

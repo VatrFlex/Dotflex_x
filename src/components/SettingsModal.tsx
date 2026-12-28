@@ -537,6 +537,13 @@ function AppearanceTab({ s }: { s: Settings }) {
         </Row>
       </Section>
       <Section title={t("settings.exclusiveThemes")}>
+        <button type="button" className="dfx-blood-card lb-focus" aria-label="Blood Moon" aria-pressed={s.theme === "blood"} onClick={() => update((x) => ({ ...x, theme: "blood" }))}>
+          <img src="/blood-card.jpg" alt="" draggable={false} />
+          {/* Optional frames of your own, same size as blood-card.jpg; a missing file is simply not shown. */}
+          <img src="/blood-card-blink.jpg" alt="" className="dfx-blood-blink" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          <img src="/blood-card-rest.jpg" alt="" className="dfx-blood-rest" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          <svg viewBox="0 0 24 24" aria-hidden className="dfx-blood-heart"><path d="M12 21C5 16 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 8-10 13z" /></svg>
+        </button>
         <button type="button" className="dfx-space-card lb-focus" aria-pressed={s.theme === "space"} onClick={() => update((x) => ({ ...x, theme: "space" }))}>
           <span className="dfx-space-bot"><StartSoundGlyph /></span>
           <span className="text-[14px] font-bold">Space {s.theme === "space" ? "✓" : ""}</span>

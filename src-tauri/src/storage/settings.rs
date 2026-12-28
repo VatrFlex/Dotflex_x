@@ -320,7 +320,7 @@ impl Settings {
             settings.theme = "custom".into();
         } else if settings.theme == "white" {
             settings.theme = "frost".into();
-        } else if !matches!(settings.theme.as_str(), "black" | "matte-glass" | "frost" | "purple" | "rose" | "custom" | "space") {
+        } else if !matches!(settings.theme.as_str(), "black" | "matte-glass" | "frost" | "purple" | "rose" | "custom" | "space" | "blood") {
             settings.theme = "matte-glass".into();
         }
         migrated |= previous_theme != settings.theme;
