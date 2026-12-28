@@ -4,6 +4,7 @@
 // automations and advanced. With « Ambiance Musique » on, the window takes the playing cover's
 // colours like the dock does.
 
+import { StartSoundGlyph } from "./StartSoundGlyph";
 import { DotflexFace } from "./DotflexFace";
 import {
   Volume2,
@@ -534,7 +535,13 @@ function AppearanceTab({ s }: { s: Settings }) {
           <input type="color" aria-label={t("settings.accent")} value={s.accent} onChange={(e) => update((x) => ({ ...x, accent: e.target.value }))} className="h-7 w-10 cursor-pointer rounded border-none bg-transparent" />
         </Row>
       </Section>
-      <Section title={t("settings.exclusiveThemes")} description={t("settings.comingSoon")} />
+      <Section title={t("settings.exclusiveThemes")}>
+        <button type="button" className="dfx-space-card lb-focus" aria-pressed={s.theme === "space"} onClick={() => update((x) => ({ ...x, theme: "space" }))}>
+          <span className="dfx-space-bot"><StartSoundGlyph /></span>
+          <span className="text-[14px] font-bold">Space {s.theme === "space" ? "✓" : ""}</span>
+          <span className="text-[11px]">X_X ✦ ⋆ ˚</span>
+        </button>
+      </Section>
     </Bento>
   );
 }

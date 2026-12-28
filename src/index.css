@@ -2338,3 +2338,44 @@ html[data-eco="true"] .lb-frame-preset {
 .dfx-pill-done { font-weight: 700; box-shadow: inset 0 0 0 1px var(--lb-accent); }
 @keyframes dfx-jelly { 0% { opacity: 0; scale: .5; } 60% { opacity: 1; scale: 1.1 .92; } 80% { scale: .96 1.04; } }
 @media (prefers-reduced-motion: reduce) { .dfx-pill { animation: none; } }
+
+/* Button picker: lies over the menu, so it never makes the card taller than the screen allows. */
+.lb-start-content { position: relative; }
+.dfx-edit { position: absolute; inset: 8px; z-index: 30; margin: 0; align-content: center; overflow-y: auto; scrollbar-width: none; padding: 10px; border-radius: 16px; background: color-mix(in srgb, var(--lb-text) 8%, rgb(20 22 30)); }
+.dfx-edit .dfx-pill { color: #fff; background: rgb(255 255 255 / .12); }
+.dfx-edit .dfx-pill[aria-pressed="true"] { background: color-mix(in srgb, var(--lb-accent) 65%, transparent); }
+/* Last resort at the screen's limit: the middle scrolls, nothing spills out below the card. */
+.lb-start-layout .lb-start-content { flex: 1 1 auto; min-height: 0; }
+.lb-start-content > .lb-start-main { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.lb-start-content > :not(.lb-start-main) { flex-shrink: 0; }
+
+/* Space theme. The sky is fixed to the window, so every widget is a porthole onto the same stars
+   and shows its own patch of it wherever it is moved. */
+[data-theme="space"] :is(.lb-pill, .lb-card, .lb-menu, [data-start-menu-card]) {
+  background-color: #080a1c !important;
+  background-image: radial-gradient(1.5px 1.5px at 23px 31px, #fff 50%, transparent 100%), radial-gradient(1px 1px at 71px 83px, #cfe0ff 50%, transparent 100%), radial-gradient(2px 2px at 131px 47px, #ffd9f2 50%, transparent 100%), radial-gradient(1px 1px at 11px 59px, #fff 50%, transparent 100%), radial-gradient(45vw 120px at 20% 100%, rgb(122 64 220 / .45), transparent 70%), radial-gradient(40vw 140px at 80% 60%, rgb(30 140 220 / .35), transparent 70%) !important;
+  background-size: 137px 149px, 97px 113px, 211px 181px, 61px 73px, 100vw 100vh, 100vw 100vh !important;
+  background-attachment: fixed !important;
+  animation: dfx-sky 60s linear infinite;
+}
+[data-theme="space"] .lb-card:hover { box-shadow: inset 0 0 0 1px #7df9ff88, 0 0 14px #7a40dc88; }
+@keyframes dfx-sky { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: 137px 149px, 97px 113px, 211px 181px, 61px 73px, 0 0, 0 0; } }
+.dfx-bot { display: none; }
+[data-theme="space"] .dfx-bot { display: block; }
+[data-theme="space"] .dfx-mark-xx { display: none; }
+.dfx-bot-head { transform-origin: 30px 33px; }
+.dfx-bot[data-singing="true"] .dfx-bot-head { animation: dfx-head 2.4s ease-in-out infinite; }
+.dfx-bot-run { animation: dfx-run .6s linear infinite; }
+.dfx-bot-star { animation: dfx-twinkle 1.8s ease-in-out infinite alternate; }
+@keyframes dfx-run { to { transform: translateX(13px); } }
+@keyframes dfx-head { 15% { transform: rotate(-9deg); } 35% { transform: rotate(9deg); } 55% { transform: scaleX(.15); } 65% { transform: scaleX(-1); } 75% { transform: scaleX(.15); } 85% { transform: none; } }
+@keyframes dfx-twinkle { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { [data-theme="space"] :is(.lb-pill, .lb-card, .lb-menu, [data-start-menu-card]), .dfx-bot-head, .dfx-bot-run, .dfx-bot-star { animation: none !important; } }
+
+.dfx-space-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 180px; padding: 16px 14px; border: none; border-radius: 16px; color: #fff; background: radial-gradient(1.5px 1.5px at 20% 30%, #fff 50%, transparent), radial-gradient(1px 1px at 75% 22%, #cfe0ff 50%, transparent), radial-gradient(2px 2px at 60% 70%, #ffd9f2 50%, transparent), radial-gradient(120% 90% at 0% 100%, rgb(122 64 220 / .7), transparent 65%), radial-gradient(100% 90% at 100% 0%, rgb(30 140 220 / .6), transparent 65%), #080a1c; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s; }
+.dfx-space-card:hover { scale: 1.04; }
+.dfx-space-card[aria-pressed="true"] { box-shadow: 0 0 0 2px #7df9ff, 0 0 18px #7a40dc; }
+.dfx-space-card { align-items: center; }
+.dfx-space-bot { display: block; width: 96px; height: 96px; margin-bottom: 4px; }
+.dfx-space-card .dfx-bot { display: block; }
+.dfx-space-card .dfx-mark-xx { display: none; }

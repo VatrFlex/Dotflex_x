@@ -10,7 +10,8 @@ export type ThemeId =
   | "liquid-glass" | "matte-glass" | "white" | "beige" | "black" | "custom"
   | "obsidian" | "cobalt" | "purple" | "teal" | "frost" | "rose" | "orange" | "cerulean"
   /** Fully transparent: no fill on the bar or its pills, only a hairline; icons and text sit on the wallpaper. */
-  | "transparent";
+  | "transparent"
+  | "space";
 /** Extra small · Small (`compact`, its historic id) · Medium · Large. */
 export type SizePreset = "xs" | "compact" | "medium" | "large";
 export type DockPosition = "bottom" | "top" | "left" | "right";

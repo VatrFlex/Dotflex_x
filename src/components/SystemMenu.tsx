@@ -508,7 +508,7 @@ function SystemMenuBody({ onClose, onChoosePhoto, availableHeight, menuWidth, on
     const measure = () => {
       let total = 16;
       for (const child of body.children) {
-        if (child instanceof HTMLElement && !["absolute", "fixed"].includes(getComputedStyle(child).position)) total += child.offsetHeight;
+        if (child instanceof HTMLElement && !["absolute", "fixed"].includes(getComputedStyle(child).position)) total += Math.max(child.offsetHeight, child.scrollHeight);
       }
       onNeed(total);
     };
