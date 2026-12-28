@@ -356,7 +356,7 @@ fn is_start_window(window: HWND) -> bool {
 
 /// Windows' Start got through anyway (an elevated window in front, another program's Ctrl+Esc): close it with Esc.
 fn close_native_start(window: isize) {
-    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, PostThreadMessageW};
     let window = HWND(window as *mut core::ffi::c_void);
     let mut sent = false;
     for _ in 0..4 {
