@@ -537,6 +537,7 @@ function AppearanceTab({ s }: { s: Settings }) {
         </Row>
       </Section>
       <Section title={t("settings.exclusiveThemes")}>
+        <div className="flex flex-wrap items-stretch gap-3">
         <button type="button" className="dfx-space-card dfx-zero-card lb-focus" aria-pressed={s.theme === "blood"} onClick={() => update((x) => ({ ...x, theme: "blood" }))}>
           <img src="/blood-card.jpg" alt="" draggable={false} />
           <span className="text-[14px] font-bold">Zero Two {s.theme === "blood" ? "✓" : ""}</span>
@@ -547,6 +548,7 @@ function AppearanceTab({ s }: { s: Settings }) {
           <span className="text-[14px] font-bold">Space {s.theme === "space" ? "✓" : ""}</span>
           <span className="text-[11px]">X_X ✦ ⋆ ˚</span>
         </button>
+        </div>
       </Section>
     </Bento>
   );

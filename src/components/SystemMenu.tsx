@@ -963,7 +963,9 @@ export function WindowsButton() {
   const position = useHub((s) => s.position);
   const hidden = useHub((s) => s.fullscreen && !(s.autoHidden && s.startMenuOpen));
   const image = settings?.startButtonImagePath ?? null;
-  const url = image ? convertFileSrc(image, "wgmedia") : null;
+  // The Zero Two theme brings its own wide Start picture.
+  const zero = settings?.theme === "blood";
+  const url = zero ? "/blood-start.jpg" : image ? convertFileSrc(image, "wgmedia") : null;
   const sideDock = position === "left" || position === "right";
   const dimensions = startMenuDimensions(viewportWidth, settings?.startSystemItems ?? false, sideDock, menuSize?.width ?? settings?.startMenuWidth);
   const maxStartWidth = startMenuDimensions(viewportWidth, settings?.startSystemItems ?? false, sideDock, 900).startWidth;
@@ -985,7 +987,7 @@ export function WindowsButton() {
       .catch(() => undefined).finally(() => setMenuSize(null));
   };
   const shown = url;
-  const fit = settings?.startButtonFit === "contain" ? "contain" : "cover";
+  const fit = !zero && settings?.startButtonFit === "contain" ? "contain" : "cover";
   const iconTile = {
     // The mark sits on the bar's own colour (the glyph takes the theme's text colour, so it stays readable).
     background: "var(--lb-surface)",
@@ -995,7 +997,7 @@ export function WindowsButton() {
   };
   // Width in square tiles, dragged from the button's end edge (live while dragging, saved on release).
   const [dragRatio, setDragRatio] = useState<number | null>(null);
-  const ratio = sideDock ? 1 : (dragRatio ?? clamp(settings?.startButtonWidth ?? 1, 1, 4));
+  const ratio = sideDock ? 1 : zero ? 3 : (dragRatio ?? clamp(settings?.startButtonWidth ?? 1, 1, 4));
   const startDrag = (e: ReactPointerEvent<HTMLSpanElement>) => {
     e.preventDefault();
     e.stopPropagation();

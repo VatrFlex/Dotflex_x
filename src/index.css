@@ -2405,15 +2405,16 @@ html[data-eco="true"] .lb-frame-preset {
 .dfx-zero-card[aria-pressed="true"] { box-shadow: 0 0 0 2px #ff2d75, 0 0 18px #ff1f6b; }
 .dfx-space-card { vertical-align: top; }
 .dfx-space-card:not(.dfx-zero-card) { display: inline-flex; }
-[data-theme="blood"] .lb-pill { background: url("/blood-eyes.gif") left center / auto 100% no-repeat, url("/blood-chibi.gif") right center / auto 100% no-repeat, #0f0206 !important; box-shadow: inset 0 0 0 1px #ff2d75, 0 0 14px #ff1f6b66; }
 [data-theme="blood"] .lb-pill .lb-card { background: rgb(14 0 6 / .35) !important; }
 [data-theme="blood"] :is(.lb-menu, [data-start-menu-card]) { background: linear-gradient(rgb(12 0 5 / .78), rgb(12 0 5 / .9)), url("/blood-bar.jpg") 50% 30% / cover !important; }
-.dfx-zero-start { display: none; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; pointer-events: none; }
-[data-theme="blood"] .dfx-zero-start { display: block; }
-[data-theme="blood"] .dfx-mark-xx { display: none; }
 /* Falling petals. */
 [data-theme="blood"] .lb-pill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background-image: radial-gradient(5px 3px at 30px 20px, #ff6fa0 60%, transparent), radial-gradient(4px 3px at 140px 55px, #ff2d75 60%, transparent), radial-gradient(3px 2px at 210px 10px, #ffa0c0 60%, transparent); background-size: 260px 80px; animation: dfx-petals 9s linear infinite; }
 @keyframes dfx-beat { 30% { scale: 1.3; } 45% { scale: 1; } 60% { scale: 1.18; } }
 @keyframes dfx-moon { to { box-shadow: inset 0 0 0 1px #ff6fa0, 0 0 24px #ff1f6baa; } }
 @keyframes dfx-petals { to { background-position: 260px 160px; } }
 @media (prefers-reduced-motion: reduce) { [data-theme="blood"] .lb-pill::after { animation: none; } }
+
+/* Zero Two bar: one continuous strip; the blinking eyes start just right of the Start picture. */
+[data-theme="blood"] .lb-pill { background: url("/blood-eyes.webp") calc(var(--lb-height) * 2.6) center / auto 100% no-repeat, url("/blood-chibi.webp") right center / auto 100% no-repeat, url("/blood-mid.jpg") center / 100% 100% no-repeat, #0f0206 !important; box-shadow: inset 0 0 0 1px #ff2d75, 0 0 14px #ff1f6b66; }
+[data-theme="blood"] .lb-winbtn { margin-inline-end: calc(var(--lb-height) * 3.6); box-shadow: 0 0 0 1px #ff2d75, 0 0 12px #ff1f6b !important; }
+.dfx-space-card.dfx-zero-card { margin: 0; }
